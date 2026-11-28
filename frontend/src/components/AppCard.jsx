@@ -1,7 +1,6 @@
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Star, BadgeCheck, Download, Gift, Check } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Star, BadgeCheck, Download, Gift } from "lucide-react";
 import AppIcon from "@/components/AppIcon";
 import RippleButton from "@/components/RippleButton";
 import { resolveUrl } from "@/lib/api";
@@ -11,71 +10,26 @@ export const AppCard = ({ app, index = 0, onDownload }) => {
   const navigate = useNavigate();
   const badge = getBadge(app);
   
-  const rankNumber = index + 1;
-  const [isDownloaded, setIsDownloaded] = useState(false);
-
-  useEffect(() => {
-    const downloadedApps = JSON.parse(localStorage.getItem("downloaded_apps") || "{}");
-    if (app && app.name && downloadedApps[app.name]) {
-      setIsDownloaded(true);
-    }
-  }, [app]);
-
-  const handleClick = (e) => {
-    if (window._adCooldown) return;
-    window._adCooldown = true;
-    setTimeout(() => { window._adCooldown = false; }, 2000);
-
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  const handleClick = () => {
     navigate(`/${app.slug || `app/${app.id}`}`, { state: { app } });
   };
 
   const handleDownloadClick = (e) => {
     e.stopPropagation(); 
-    if (window._adCooldown) return;
-    window._adCooldown = true;
-    setTimeout(() => { window._adCooldown = false; }, 2000);
-
-    if (app && app.name) {
-      const downloadedApps = JSON.parse(localStorage.getItem("downloaded_apps") || "{}");
-      downloadedApps[app.name] = true;
-      localStorage.setItem("downloaded_apps", JSON.stringify(downloadedApps));
-      setIsDownloaded(true);
-    }
-
-    if (onDownload) {
+        if (onDownload) {
       onDownload(app); 
     }
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{ duration: 0.35, delay: Math.min(index * 0.04, 0.35), ease: [0.22, 1, 0.36, 1] }}
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.98 }}
+    <div
       onClick={handleClick}
+      role="link"
+      tabIndex={0}
+      onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") handleClick(); }}
       data-testid={`app-card-${app.id}`}
-      className="group relative flex cursor-pointer items-center gap-3.5 rounded-[20px] border border-[#E5E7EB] bg-white p-3.5 shadow-[0_4px_16px_rgba(0,0,0,0.03)] transition-shadow duration-300 hover:shadow-[0_12px_28px_rgba(0,0,0,0.07)] overflow-visible"
+      className="relative flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 bg-white p-3"
     >
-      {/* PREMIUM RANKING NUMBER BADGE */}
-      <div 
-        className="absolute -left-2.5 -top-2.5 z-25 flex h-6 w-6 items-center justify-center rounded-xl text-[11px] font-black text-white shadow-[0_4px_10px_rgba(0,0,0,0.15)] border-2 border-white"
-        style={{
-          background: rankNumber === 1 
-            ? "linear-gradient(135deg, #FFD700 0%, #FF8C00 100%)" 
-            : rankNumber === 2 
-            ? "linear-gradient(135deg, #E0E0E0 0%, #9E9E9E 100%)" 
-            : rankNumber === 3 
-            ? "linear-gradient(135deg, #E65100 0%, #BF360C 100%)" 
-            : "linear-gradient(135deg, #424242 0%, #212121 100%)"
-        }}
-      >
-        <span>#{rankNumber}</span>
-      </div>
-
       {/* BALANCED APP ICON (h-16 w-16) */}
       <div className="relative shrink-0 pt-0.5">
         <AppIcon
@@ -84,7 +38,7 @@ export const AppCard = ({ app, index = 0, onDownload }) => {
           width={64}
           height={64}
           loading="lazy"
-          className="h-16 w-16 rounded-[16px] ring-1 ring-black/5 object-cover shadow-sm"
+          className="h-14 w-14 rounded-lg object-cover"
         />
         {badge && (
           <span
@@ -105,7 +59,7 @@ export const AppCard = ({ app, index = 0, onDownload }) => {
           >
             {app.name}
           </h3>
-          <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-[#FFF8E1] px-2 py-0.5">
+          <div className="flex shrink-0 items-center gap-0.5 text-gray-600">
             <Star className="h-3 w-3 fill-[#FFC107] text-[#FFC107]" />
             {Number.isFinite(Number(app.rating)) && Number(app.rating) > 0 ? <span className="text-xs font-semibold text-[#111111]">{Number(app.rating).toFixed(1)}</span> : <span className="text-xs text-[#777777]">Not rated</span>}
           </div>
@@ -146,11 +100,11 @@ export const AppCard = ({ app, index = 0, onDownload }) => {
             : "bg-[#FFC107] text-[#111111] shadow-[0_4px_14px_rgba(255,193,7,0.35)] hover:bg-[#FFB300]"
         }`}
       >
-        {isDownloaded ? <Check className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
-        <span className="hidden xs:inline">{isDownloaded ? "Opened" : "Download"}</span>
-        <span className="xs:hidden">{isDownloaded ? "Opened" : "Get"}</span>
+        <Download className="h-3.5 w-3.5" />
+        <span className="hidden xs:inline">Download</span>
+        <span className="xs:hidden">Get</span>
       </RippleButton>
-    </motion.div>
+    </div>
   );
 };
 
