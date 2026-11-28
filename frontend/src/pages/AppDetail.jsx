@@ -79,42 +79,19 @@ export default function AppDetail() {
     return combined.map(app => ({ ...app, version: "v2026 Latest" }));
   }, [parsedCache]);
 
-  const fallbackApp = useMemo(() => {
-    const cleanName = identifier ? identifier.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : "Rummy Ludo";
-    return {
-      id: identifier || "rummy-ludo",
-      name: cleanName,
-      slug: identifier,
-      rating: 4.8,
-      size: "45 MB",
-      version: "v2026 Latest",
-      downloads: 4200000,
-      signup_bonus: "₹501",
-      icon_url: "https://images.unsplash.com/photo-1614680376593-902f749f7ffc?w=150&auto=format&fit=crop&q=80",
-      apk_url: "#"
-    };
-  }, [identifier]);
-
   const initialApp = useMemo(() => {
-    if (location.state?.app) return { ...location.state.app, version: "v2026 Latest" };
-    if (allCachedApps.length > 0 && identifier && identifier !== "undefined") {
-      const found = allCachedApps.find(a => 
-        String(a.id) === String(identifier) || 
-        a.slug === identifier || 
-        normalize(a.name) === normalize(identifier)
-      );
-      if (found) return { ...found, version: "v2026 Latest" };
-    }
-    return allCachedApps[0] || fallbackApp;
-  }, [location.state, allCachedApps, identifier, fallbackApp]);
+    if (!identifier || identifier === "undefined") return null;
+    const routeMatch = (item) => String(item.id) === String(identifier) || item.slug === identifier || normalize(item.name) === normalize(identifier);
+    if (location.state?.app && routeMatch(location.state.app)) return location.state.app;
+    return allCachedApps.find(routeMatch) || null;
+  }, [location.state, allCachedApps, identifier]);
 
   const [app, setApp] = useState(initialApp);
+  const [isLoading, setIsLoading] = useState(!initialApp);
   const [allStoreApps, setAllStoreApps] = useState(allCachedApps);
-  const [similarApps, setSimilarApps] = useState(() => {
-    const fallbackList = allCachedApps.length > 0 ? allCachedApps : (parsedCache?.apps || []);
-    return getOrderedSimilarApps(fallbackList, initialApp?.id);
-  });
+  const [similarApps, setSimilarApps] = useState(() => getOrderedSimilarApps(allCachedApps, initialApp?.id));
 
+  const [searchQuery, setSearchQuery] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
@@ -131,21 +108,17 @@ export default function AppDetail() {
           setAllStoreApps(all);
           localStorage.setItem("yono_apps_perm_cache", JSON.stringify(res.data));
 
-          if (all.length > 0) {
-            const found = identifier && identifier !== "undefined" 
-              ? all.find(a => String(a.id) === String(identifier) || a.slug === identifier || normalize(a.name) === normalize(identifier))
-              : null;
-            
-            const targetApp = found || initialApp || all[0] || fallbackApp;
-            setApp({ ...targetApp, version: "v2026 Latest" });
-            setSimilarApps(getOrderedSimilarApps(all, targetApp.id));
-          }
+          const found = identifier && identifier !== "undefined" ? all.find(a => String(a.id) === String(identifier) || a.slug === identifier || normalize(a.name) === normalize(identifier)) : null;
+          const targetApp = found || initialApp || null;
+          setApp(targetApp);
+          setSimilarApps(targetApp ? getOrderedSimilarApps(all, targetApp.id) : []);
+          setIsLoading(false);
         }
       } catch (e) {
-        if (allCachedApps.length > 0 && isMounted) {
-          const targetApp = initialApp || allCachedApps[0] || fallbackApp;
-          setApp({ ...targetApp, version: "v2026 Latest" });
-          setSimilarApps(getOrderedSimilarApps(allCachedApps, targetApp.id));
+        if (isMounted) {
+          setApp(initialApp || null);
+          setSimilarApps(initialApp ? getOrderedSimilarApps(allCachedApps, initialApp.id) : []);
+          setIsLoading(false);
         }
       }
     };
@@ -181,30 +154,17 @@ export default function AppDetail() {
     navigate(`/?search=${encodeURIComponent(cleanKw)}`);
   };
 
-  const gameKeywords = useMemo(() => {
-    const name = app?.name || "Game";
-    return [
-      `${name} APK Download`,
-      `${name} Latest Version 2026`,
-      `${name} Sign Up Bonus 501`,
-      `${name} Instant UPI Withdrawal`,
-      `${name} Mod APK`,
-      `${name} Online Play`,
-      `${name} Real Cash App`,
-      `All Yono Games List`,
-      `${name} Gold Rummy`,
-      `${name} Free Chips`
-    ];
-  }, [app]);
+  const pageDescription = app?.meta_description || app?.description || `Read the available details, version information and installation requirements for ${app?.name || "this Android app"} on NewYono.Games.`;
+  const pageTitle = app?.seo_title || `${app?.name || "Android Game"} APK: Features, Version & Download`;
+  const gameSchema = app ? { "@context": "https://schema.org", "@type": "SoftwareApplication", name: app.name, applicationCategory: app.category || "GameApplication", operatingSystem: app.min_android || "Android", description: pageDescription, image: app.og_image || app.icon_url || undefined, softwareVersion: app.version || undefined, downloadUrl: app.apk_url && app.apk_url.startsWith("http") ? app.apk_url : undefined, url: `https://newyono.games/${app.slug || app.id}` } : null;
+  const breadcrumbSchema = app ? { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: "https://newyono.games/" }, { "@type": "ListItem", position: 2, name: app.name, item: `https://newyono.games/${app.slug || app.id}` }] } : null;
+
+  if (isLoading && !app) return <main className="min-h-screen grid place-items-center text-sm text-gray-600">Loading game details…</main>;
+  if (!app) return <main className="min-h-screen flex flex-col items-center justify-center gap-3 px-6 text-center"><h1 className="text-2xl font-bold">Game not found</h1><p className="max-w-md text-sm text-gray-600">This game page may have been removed or its address may be incorrect. Browse the current game directory to find available listings.</p><button onClick={() => navigate("/")} className="rounded-full bg-amber-400 px-5 py-2.5 font-semibold text-black">Browse games</button></main>;
 
   return (
     <div className="app-shell pb-10 bg-[#FAFAFA] text-[#111111] min-h-screen">
-      <SEOHead
-        title={`${app?.name || "Yono Games"} APK Download 2026 - 501 Bonus Latest Version`}
-        description={`Download ${app?.name || "Yono Games"} APK latest version with ₹501 sign-up bonus and instant UPI withdrawal on newyono.games.`}
-        canonical={`https://newyono.games/${app?.slug || `app/${app?.id}`}`}
-        image={app?.icon_url || "https://images.unsplash.com/photo-1614680376593-902f749f7ffc?w=150&auto=format&fit=crop&q=80"}
-      />
+      <SEOHead title={pageTitle} description={pageDescription} canonical={`https://newyono.games/${app.slug || app.id}`} image={app.og_image || app.icon_url} noindex={Boolean(app.noindex || app.hidden)} structuredData={[gameSchema, breadcrumbSchema].filter(Boolean)} />
 
       <div className="sticky top-0 z-30 flex items-center justify-between bg-white/95 px-4 py-2.5 backdrop-blur-md border-b border-[#E5E7EB]">
         <div className="flex items-center gap-3">
@@ -275,26 +235,7 @@ export default function AppDetail() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex items-center gap-3 rounded-[20px] bg-gradient-to-r from-[#FFF8E1] to-[#FFF3E0] p-3.5 border border-[#FFE082]">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFC107] text-white shrink-0">
-              <Gift className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="text-[10px] font-bold text-[#B45309]">SIGN-UP BONUS</p>
-              <p className="font-display text-sm font-extrabold text-[#111111]">₹501 Free</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-[20px] bg-[#F0FDF4] p-3.5 border border-[#DCFCE7]">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#22C55E] text-white shrink-0">
-              <ShieldCheck className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="text-[10px] font-bold text-[#166534]">INSTANT UPI</p>
-              <p className="font-display text-sm font-extrabold text-[#111111]">Fast Payout</p>
-            </div>
-          </div>
-        </div>
+        {app?.signup_bonus || app?.min_withdraw ? <div className="grid grid-cols-2 gap-3">{app?.signup_bonus ? <div className="rounded-[20px] bg-amber-50 p-3.5 border border-amber-200"><p className="text-[10px] font-bold text-amber-800">Listed promotion</p><p className="font-display text-sm font-extrabold text-[#111111]">{app.signup_bonus}</p></div> : null}{app?.min_withdraw ? <div className="rounded-[20px] bg-emerald-50 p-3.5 border border-emerald-200"><p className="text-[10px] font-bold text-emerald-800">Minimum withdrawal</p><p className="font-display text-sm font-extrabold text-[#111111]">{app.min_withdraw}</p></div> : null}</div> : null}
 
         <div className="pt-2">
           <RippleButton 
@@ -302,9 +243,9 @@ export default function AppDetail() {
             className="w-full flex items-center justify-center gap-2.5 rounded-[22px] bg-[#FFC107] py-4 text-base font-extrabold text-[#111111] shadow-[0_8px_25px_rgba(255,193,7,0.45)] hover:bg-[#FFB300] animate-pulse cursor-pointer"
           >
             <Download className="h-5 w-5" />
-            <span>Download APK (45 MB)</span>
+            <span>Download {app?.name || "App"}{app?.size && app.size !== "0 MB" ? ` (${app.size})` : ""}</span>
           </RippleButton>
-          <p className="mt-2 text-center text-xs text-[#777777]">🔒 100% Virus Free • Verified Secure Download</p>
+          <p className="mt-2 text-center text-xs text-[#777777]">Only install APK files from sources you trust. Review app permissions before installation.</p>
         </div>
 
         <div className="relative pt-1">
@@ -381,9 +322,11 @@ export default function AppDetail() {
           <h2 className="font-display text-base font-bold text-[#111111] flex items-center gap-2">
             <Zap className="h-5 w-5 text-[#FFC107] fill-[#FFC107]" /> About {app?.name}
           </h2>
-          <p className="text-sm leading-relaxed text-[#555555]">
-            {app?.description || `${app?.name} is an ultimate card and slot gaming platform offering smooth 60 FPS performance, secure UPI cashouts, and an instant ₹501 sign-up bonus for all new players in 2026.`}
-          </p>
+          <p className="text-sm leading-relaxed text-[#555555]">{app?.description || `Detailed information for ${app?.name} has not been added yet. Please check back after the listing is reviewed and updated.`}</p>
+          {Array.isArray(app?.features) && app.features.length > 0 ? <ul className="list-disc pl-5 space-y-1 text-sm text-[#555555]">{app.features.map((feature, index) => <li key={index}>{feature}</li>)}</ul> : null}
+          {app?.whats_new ? <div><h3 className="font-semibold text-sm text-[#222]">What's new</h3><p className="text-sm text-[#555555]">{app.whats_new}</p></div> : null}
+          {app?.requirements ? <div><h3 className="font-semibold text-sm text-[#222]">Requirements</h3><p className="text-sm text-[#555555]">{app.requirements}</p></div> : null}
+          {app?.developer ? <p className="text-xs text-[#777777]">Developer: {app.developer}</p> : null}
         </div>
 
         <div className="rounded-[22px] border border-[#E5E7EB] bg-white p-4 shadow-sm space-y-2.5">
