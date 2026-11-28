@@ -1,0 +1,40 @@
+name: SEO Revival Validation
+
+on:
+  push:
+    branches:
+      - seo/revive-newyono-games
+  pull_request:
+    branches:
+      - fix/appsmanager-useeffect
+
+jobs:
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Enable Yarn
+        run: |
+          corepack enable
+          corepack prepare yarn@1.22.22 --activate
+      - name: Install dependencies
+        working-directory: frontend
+        run: yarn install --ignore-engines
+      - name: Build frontend
+        working-directory: frontend
+        run: CI=false yarn build
+
+  backend-and-function-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check Python syntax
+        run: python -m py_compile backend/server.py
+      - name: Check Cloudflare Pages function syntax
+        run: node --check functions/api/sitemap.xml.js
