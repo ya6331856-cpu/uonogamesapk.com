@@ -79,12 +79,17 @@ export default function Store() {
 
   const allAppsList = useMemo(() => {
     const rawList = data?.apps || parsedCache?.apps || data?.featured || parsedCache?.featured || [];
-    return rawList.map(app => ({
-      ...app,
-      version: "v2026 Latest",
-      size: app.size || "45 MB"
-    }));
+    return rawList.filter(app => !app.hidden && !app.noindex);
   }, [data, parsedCache]);
+
+  const aggregateStats = useMemo(() => {
+    const rated = allAppsList.filter(app => Number.isFinite(Number(app.rating)) && Number(app.rating) > 0);
+    return {
+      downloads: allAppsList.reduce((sum, app) => sum + (Number(app.downloads) || 0), 0),
+      verified: allAppsList.filter(app => app.verified === true).length,
+      rating: rated.length ? (rated.reduce((sum, app) => sum + Number(app.rating), 0) / rated.length).toFixed(1) : null
+    };
+  }, [allAppsList]);
 
   const topApps = useMemo(() => {
     const list = [...allAppsList];
@@ -124,7 +129,15 @@ export default function Store() {
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-[#111111] pb-16">
-      <SEOHead title="New Yono Games Official - Download APK & Get ₹501 Bonus" description="Download official Yono Games apps. Enjoy fast UPI withdrawals and secure real-cash gaming." />
+      <SEOHead
+        title="NewYono.Games | Android Games & APK Directory"
+        description="Browse Android games and apps on NewYono.Games. Compare available versions, app details and device requirements, and read installation guidance."
+        canonical="https://newyono.games/"
+        structuredData={[
+          { "@context": "https://schema.org", "@type": "WebSite", name: "NewYono.Games", url: "https://newyono.games/" },
+          { "@context": "https://schema.org", "@type": "Organization", name: "NewYono.Games", url: "https://newyono.games/" }
+        ]}
+      />
       
       <div className="max-w-md mx-auto bg-white min-h-screen shadow-sm flex flex-col">
         <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#E5E7EB] px-4 py-3 flex items-center justify-between">
@@ -143,17 +156,17 @@ export default function Store() {
           <div className="grid grid-cols-3 gap-2 bg-white border border-[#E5E7EB] rounded-2xl p-3 shadow-sm text-center">
             <div className="flex flex-col items-center">
               <Download className="h-4 w-4 text-[#D97706] mb-0.5" />
-              <span className="text-xs font-bold text-[#111111]">10M+</span>
-              <span className="text-[10px] text-[#777777]">Downloads</span>
+              <span className="text-xs font-bold text-[#111111]">{aggregateStats.downloads ? aggregateStats.downloads.toLocaleString() : "—"}</span>
+              <span className="text-[10px] text-[#777777]">Listed downloads</span>
             </div>
             <div className="flex flex-col items-center border-x border-[#E5E7EB]">
               <ShieldCheck className="h-4 w-4 text-[#16A34A] mb-0.5" />
-              <span className="text-xs font-bold text-[#111111]">74</span>
+              <span className="text-xs font-bold text-[#111111]">{aggregateStats.verified || "—"}</span>
               <span className="text-[10px] text-[#777777]">Verified</span>
             </div>
             <div className="flex flex-col items-center">
               <Star className="h-4 w-4 text-[#FFC107] fill-[#FFC107] mb-0.5" />
-              <span className="text-xs font-bold text-[#111111]">4.8</span>
+              <span className="text-xs font-bold text-[#111111]">{aggregateStats.rating || "—"}</span>
               <span className="text-[10px] text-[#777777]">Rating</span>
             </div>
           </div>
@@ -284,17 +297,8 @@ export default function Store() {
             </span>
           </div>
 
-          {/* LIVE WINNERS TICKER */}
-          <div className="bg-[#F0FDF4] border border-[#DCFCE7] rounded-2xl p-2.5 flex items-center gap-2 overflow-hidden shadow-sm">
-            <div className="flex items-center gap-1 bg-[#16A34A] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 z-10">
-              <Trophy className="h-3 w-3" /> Live
-            </div>
-            <div className="overflow-hidden w-full relative">
-              <div className="flex whitespace-nowrap animate-marquee text-[11px] text-[#166534] font-medium items-center">
-                <span>🔥 <strong className="text-[#111]">Rahul</strong> won <strong className="text-[#15803D]">₹25,000</strong> in Boss Rummy &nbsp;&nbsp;•&nbsp;&nbsp; 🚀 <strong className="text-[#111]">Amit</strong> won <strong className="text-[#15803D]">₹10,500</strong> in Money Rummy &nbsp;&nbsp;•&nbsp;&nbsp; ⭐ <strong className="text-[#111]">Vikash</strong> won <strong className="text-[#15803D]">₹5,000</strong> in Gold Rummy &nbsp;&nbsp;•&nbsp;&nbsp;</span>
-                <span className="ml-8">🔥 <strong className="text-[#111]">Rahul</strong> won <strong className="text-[#15803D]">₹25,000</strong> in Boss Rummy &nbsp;&nbsp;•&nbsp;&nbsp; 🚀 <strong className="text-[#111]">Amit</strong> won <strong className="text-[#15803D]">₹10,500</strong> in Money Rummy &nbsp;&nbsp;•&nbsp;&nbsp; ⭐ <strong className="text-[#111]">Vikash</strong> won <strong className="text-[#15803D]">₹5,000</strong> in Gold Rummy &nbsp;&nbsp;•&nbsp;&nbsp;</span>
-              </div>
-            </div>
+          <div className="rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-xs leading-relaxed text-sky-900">
+            Check each app's version, developer information and device requirements before installing. App availability and features may change.
           </div>
 
           {/* SEARCH BAR */}
@@ -322,41 +326,26 @@ export default function Store() {
           </div>
         </div>
 
-        {/* DETAILED GOOGLE SEO KEYWORDS & RICH DESCRIPTION BLOCK */}
-        <div className="bg-white border-t border-[#E5E7EB] px-4 py-6 space-y-4 text-[11px] text-[#555555] leading-relaxed">
-          <div className="space-y-1.5">
-            <h4 className="font-display font-bold text-xs text-[#111111]">New Yono Games Official APK Download & Real Cash Platform 2026</h4>
-            <p>
-              NewYono.Games is the ultimate official hub for downloading top-performing Android gaming apps, Boss Rummy, Money Rummy, Gold Rummy, Dragon Tiger, 777 Slots, Ludo tournaments, and crash games. Designed for high-speed performance and absolute security, our platform brings together verified gaming operators offering instant UPI withdrawals, massive sign-up bonuses from ₹501 to ₹2501, and 24/7 customer support.
-            </p>
+        <section className="bg-white border-t border-[#E5E7EB] px-4 py-6 space-y-4 text-xs text-[#555555] leading-relaxed">
+          <div>
+            <h2 className="font-display font-bold text-base text-[#111111]">Explore Android games and apps</h2>
+            <p className="mt-2">NewYono.Games is an app directory that helps visitors browse available Android game and app listings. Open an individual listing to review its description, available version, file size, developer details, supported Android version and any installation notes supplied for that app.</p>
           </div>
-
-          <div className="space-y-1.5">
-            <h4 className="font-display font-bold text-xs text-[#111111]">Targeted SEO Keywords & Search Terms Directory</h4>
-            <p className="text-[10px] text-[#666666] leading-relaxed bg-[#F9FAFB] p-3 rounded-xl border border-gray-100">
-              <strong>Core Keywords Index:</strong> Boss Rummy APK, Money Rummy download, Gold Rummy real cash app, Slots spin bonus apps, Yono agency program, online rummy referral commission, instant UPI cash withdrawal games, Android gaming store India, 777 slots apk download, Best rummy app with bonus, NewYono.Games official link.
-            </p>
+          <div>
+            <h3 className="font-display font-bold text-sm text-[#111111]">Before installing an APK</h3>
+            <ul className="mt-2 list-disc pl-5 space-y-1">
+              <li>Check the app name, developer and version against the developer's official information.</li>
+              <li>Review the requested permissions and keep Google Play Protect enabled.</li>
+              <li>Only install files from sources you trust and avoid modified or unofficial packages.</li>
+              <li>Availability, eligibility and local rules can vary. Real-money gaming can involve financial loss; check the law in your location and do not play if you are under 18.</li>
+            </ul>
           </div>
-
-          <div className="space-y-1.5">
-            <h4 className="font-display font-bold text-xs text-[#111111]">Privacy Policy, Terms of Service & Responsible Gaming Notice</h4>
-            <p>
-              Your privacy and security are paramount at NewYono.Games. We collect basic anonymous site analytics via Google Analytics and Search Console solely to improve user navigation and optimize download speeds. All external APK links redirect to official verified servers equipped with advanced encryption. Real-cash gaming involves financial risk; users must be 18+ and verify local state regulations before playing.
-            </p>
+          <div>
+            <h3 className="font-display font-bold text-sm text-[#111111]">App information and updates</h3>
+            <p className="mt-2">Listing details are provided for general information and should be checked with the relevant app developer before use. If you find incorrect information or a broken link, contact the site team through the contact details in the footer.</p>
           </div>
-
-          <div className="space-y-1.5">
-            <h4 className="font-display font-bold text-xs text-[#111111]">DMCA Compliance & Copyright Protection</h4>
-            <p>
-              NewYono.Games operates strictly as an informational aggregator and APK review directory. We do not host hacked files or malicious software. In full compliance with the Digital Millennium Copyright Act (DMCA), we promptly address and resolve any copyright concerns or notices reported directly through our official Telegram network channels.
-            </p>
-          </div>
-
-          {/* HOW TO INSTALL SECTION PLACED AT THE BOTTOM */}
-          <div className="pt-3">
-            <HowToInstallSection />
-          </div>
-        </div>
+          <HowToInstallSection />
+        </section>
 
         {/* SITE FOOTER */}
         <SiteFooter onOpenLegal={(id) => setLegalId(id)} />
