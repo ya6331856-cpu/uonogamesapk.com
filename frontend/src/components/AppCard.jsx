@@ -42,7 +42,10 @@ export default function AppCard({ app, onDownload }) {
         </span>
       </button>
       <RippleButton
-        onClick={() => onDownload?.(app)}
+        onClick={(event) => {
+          event.stopPropagation();
+          onDownload?.(app);
+        }}
         data-testid={`download-btn-${app.id}`}
         className="flex shrink-0 items-center gap-1 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-800 hover:bg-gray-50"
       >
