@@ -361,19 +361,19 @@ def save_settings_to_file(data):
 def default_settings() -> dict:
     return {
         "branding": {
-            "site_name": "YONO GAMES",
-            "logo_text": "YONO GAMES",
+            "site_name": "NewYono.Games",
+            "logo_text": "NewYono.Games",
             "logo_url": "https://www.uonogamesapk.com/api/uploads/253f23946185403b8ef85609ec9b818e.png",
             "favicon_url": "https://www.uonogamesapk.com/api/uploads/253f23946185403b8ef85609ec9b818e.png",
-            "footer_text": "Premium APK store for safe, verified Android games and apps.",
-            "copyright": "YONO GAMES · uonogamesapk.com",
+            "footer_text": "Browse Android game and app listings, review available details and check installation requirements.",
+            "copyright": "NewYono.Games",
         },
         "contact": {"email": "support@uonogamesapk.com", "whatsapp": "", "instagram": "", "youtube": "", "twitter": ""},
         "hero": {
             "enabled": True,
             "banner_url": "/hero-banner.png",
-            "headline": "Download Premium APK Games",
-            "subtitle": "Fast, safe & verified downloads",
+            "headline": "Explore Android Games & Apps",
+            "subtitle": "Review app details and installation requirements before installing",
             "button_text": "Browse Apps",
             "button_link": "#apps",
         },
