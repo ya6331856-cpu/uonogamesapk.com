@@ -132,7 +132,11 @@ export default function AppDetail() {
     const currentApp = targetApp || app;
     if (!currentApp) return;
 
-    toast.success(`Opening: ${currentApp.name}`, { description: currentApp.size || currentApp.version || "Opening app download" });
+    if (!currentApp.apk_url) {
+      toast.error("Download is not available yet", { description: "This listing does not currently have an APK link." });
+      return;
+    }
+    toast.success(`Opening: ${currentApp.name}`, { description: [currentApp.size, currentApp.version].filter(Boolean).join(" • ") || "Opening app download" });
     
     if (currentApp.apk_url && currentApp.apk_url.startsWith("http")) {
       window.open(currentApp.apk_url, "_blank"); 
