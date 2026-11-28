@@ -147,8 +147,8 @@ export const AppCard = ({ app, index = 0, onDownload }) => {
         }`}
       >
         {isDownloaded ? <Check className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
-        <span className="hidden xs:inline">{isDownloaded ? "Downloaded" : "Download"}</span>
-        <span className="xs:hidden">{isDownloaded ? "Done" : "Get"}</span>
+        <span className="hidden xs:inline">{isDownloaded ? "Opened" : "Download"}</span>
+        <span className="xs:hidden">{isDownloaded ? "Opened" : "Get"}</span>
       </RippleButton>
     </motion.div>
   );
