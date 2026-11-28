@@ -105,6 +105,20 @@ function SeoDashboardInner() {
     }
   };
 
+  const refreshAllSeo = async () => {
+    if (!window.confirm("Refresh SEO titles and meta descriptions for every app using its current listing details? Existing custom SEO titles and descriptions will be replaced.")) return;
+    setBulkBusy(true);
+    try {
+      const res = await api.post("/admin/seo/refresh-all");
+      toast.success(`Refreshed SEO for ${res?.data?.refreshed || 0} apps`);
+      await load();
+    } catch {
+      toast.error("SEO refresh failed");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const runAudit = async () => {
     setAuditBusy(true);
     try {
@@ -159,7 +173,11 @@ function SeoDashboardInner() {
             </RippleButton>
             <RippleButton onClick={bulkFix} disabled={bulkBusy} className="flex items-center gap-1.5 rounded-full bg-[#111] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">
               {bulkBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <IconWand />}
-              Auto-fix All
+              Fill Missing
+            </RippleButton>
+            <RippleButton onClick={refreshAllSeo} disabled={bulkBusy} className="flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 disabled:opacity-60">
+              {bulkBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              Refresh All SEO
             </RippleButton>
           </div>
         }
