@@ -775,7 +775,7 @@ async def media_repair(admin: dict = Depends(get_current_admin)):
             cleared += 1
     return {"cleared": cleared, "broken_before": audit["broken_count"]}
 
-SITE_URL = os.environ.get("SITE_URL", "https://newyono.games").rstrip("/")
+SITE_URL = "https://newyono.games"
 
 def _xml_escape(text: str) -> str:
     return (
