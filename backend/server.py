@@ -967,6 +967,16 @@ async def seo_auto_generate(app_id: str, admin: dict = Depends(get_current_admin
     return await fbs.update_app(app_id, updates)
 
 
+@api_router.post("/admin/seo/refresh-all")
+async def seo_refresh_all(admin: dict = Depends(get_current_admin)):
+    apps = await fbs.list_apps()
+    refreshed = 0
+    for app_doc in apps:
+        await fbs.update_app(app_doc["id"], _app_seo_fields(app_doc))
+        refreshed += 1
+    return {"refreshed": refreshed, "total": len(apps)}
+
+
 @api_router.post("/admin/seo/bulk-fix")
 async def seo_bulk_fix(admin: dict = Depends(get_current_admin)):
     apps = await fbs.list_apps()
