@@ -1,13 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
-import { Star, BadgeCheck, Download, Gift, ArrowLeft, ShieldCheck, Zap, Wifi, Sparkles, CheckCircle2, Search, X, Flame, Home } from "lucide-react";
+import { Star, BadgeCheck, Download, ArrowLeft, Zap, Sparkles, Search, X, Home } from "lucide-react";
 import { toast } from "sonner";
 import api, { API, resolveUrl } from "@/lib/api";
 import SEOHead from "@/components/SEOHead";
 import AppIcon from "@/components/AppIcon";
 import RippleButton from "@/components/RippleButton";
 import SiteFooter from "@/components/SiteFooter";
-import FaqSection from "@/components/FaqSection";
 import AppCard from "@/components/AppCard";
 import HowToInstallSection from "@/components/HowToInstallSection";
 import { Input } from "@/components/ui/input";
@@ -152,11 +151,6 @@ export default function AppDetail() {
     }
   };
 
-  const handleKeywordClick = (kw) => {
-    const cleanKw = kw.replace(/apk|download|2026|app|online|india|game|games/gi, "").trim();
-    navigate(`/?search=${encodeURIComponent(cleanKw)}`);
-  };
-
   const pageDescription = app?.meta_description || app?.description || `Read the available details, version information and installation requirements for ${app?.name || "this Android app"} on NewYono.Games.`;
   const pageTitle = app?.seo_title || `${app?.name || "Android Game"} APK: Features, Version & Download`;
   const gameSchema = app ? { "@context": "https://schema.org", "@type": "SoftwareApplication", name: app.name, applicationCategory: app.category || "GameApplication", operatingSystem: app.min_android || "Android", description: pageDescription, image: (app.og_image || app.icon_url) ? ((app.og_image || app.icon_url).startsWith("http") ? (app.og_image || app.icon_url) : `https://newyono.games${(app.og_image || app.icon_url).startsWith("/") ? "" : "/"}${app.og_image || app.icon_url}`) : undefined, softwareVersion: app.version || undefined, downloadUrl: app.apk_url && app.apk_url.startsWith("http") ? app.apk_url : undefined, url: `https://newyono.games/${app.slug || app.id}` } : null;
@@ -201,7 +195,7 @@ export default function AppDetail() {
             </div>
             <div className="min-w-0 flex-1">
               <h1 className="font-display text-lg sm:text-xl font-extrabold leading-tight text-[#111111]">{app?.name}</h1>
-              <p className="mt-0.5 text-xs font-medium text-[#777777]">newyono.games official store</p>
+              <p className="mt-0.5 text-xs font-medium text-[#777777]">App listing on NewYono.Games</p>
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 {Number.isFinite(Number(app?.rating)) && Number(app.rating) > 0 ? <div className="flex items-center gap-1 rounded-full bg-[#FFF8E1] px-2.5 py-0.5 border border-[#FFE082]"><Star className="h-3.5 w-3.5 fill-[#FFC107] text-[#FFC107]" /><span className="text-xs font-bold text-[#111111]">{Number(app.rating).toFixed(1)}</span></div> : null}
                 {app?.verified ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#22C55E]"><BadgeCheck className="h-4 w-4" /> Listed as verified</span> : null}
