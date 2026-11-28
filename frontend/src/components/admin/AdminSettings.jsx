@@ -189,19 +189,6 @@ export default function AdminSettings() {
           </AccordionContent>
         </AccordionItem>
 
-        {/* Ads */}
-        <AccordionItem value="ads" className="rounded-[18px] border border-[#E5E7EB] bg-white px-4">
-          <AccordionTrigger className="text-sm font-semibold">Advertisements</AccordionTrigger>
-          <AccordionContent className="space-y-3 pb-4">
-            <Toggle label="Enable Ads" checked={s.ads?.enabled} onChange={(v) => set("ads.enabled", v)} testId="toggle-ads" />
-            <Field label="AdSense Client ID" value={s.ads?.adsense_client} onChange={(v) => set("ads.adsense_client", v)} placeholder="ca-pub-xxxx" />
-            <div className="space-y-1">
-              <Label className="text-xs font-semibold text-[#555555]">Custom Banner HTML</Label>
-              <Textarea value={s.ads?.banner_html ?? ""} onChange={(e) => set("ads.banner_html", e.target.value)} rows={3} className="rounded-xl text-xs" />
-            </div>
-          </AccordionContent>
-        </AccordionItem>
-
         {/* Winners config */}
         <AccordionItem value="winners" className="rounded-[18px] border border-[#E5E7EB] bg-white px-4">
           <AccordionTrigger className="text-sm font-semibold">Live Winners Ticker</AccordionTrigger>
