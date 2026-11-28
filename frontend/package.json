@@ -62,7 +62,7 @@
   },
   "scripts": {
     "start": "craco start",
-    "build": "CI=false DISABLE_ESLINT_PLUGIN=true NODE_OPTIONS=--openssl-legacy-provider craco build",
+    "build": "npm install ajv ajv-keywords ajv-formats eslint-webpack-plugin --no-save --legacy-peer-deps && CI=false DISABLE_ESLINT_PLUGIN=true NODE_OPTIONS=--openssl-legacy-provider craco build",
     "test": "craco test"
   },
   "browserslist": {
