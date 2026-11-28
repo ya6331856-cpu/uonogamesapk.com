@@ -22,7 +22,7 @@ export function canonicalize(input) {
   }
 }
 
-function absoluteUrl(value) {
+function cleanMetaText(value) {\n  return String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();\n}\n\nfunction absoluteUrl(value) {
   if (!value) return DEFAULT_OG;
   try {
     return new URL(value, SITE_URL).toString();
@@ -41,8 +41,8 @@ export default function SEOHead({
   structuredData,
   type = "website",
 }) {
-  const seoTitle = (title || DEFAULT_TITLE).trim().slice(0, 65);
-  const seoDescription = (description || DEFAULT_DESCRIPTION).trim().slice(0, 160);
+  const seoTitle = cleanMetaText(title || DEFAULT_TITLE).slice(0, 65);
+  const seoDescription = cleanMetaText(description || DEFAULT_DESCRIPTION).slice(0, 160);
   const seoImage = absoluteUrl(image);
   const seoCanonical = canonicalize(canonical || SITE_URL);
   const robots = noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large";
