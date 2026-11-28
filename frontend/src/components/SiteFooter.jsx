@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUp } from 'lucide-react';
 
@@ -18,14 +17,9 @@ export const SiteFooter = ({ onOpenLegal }) => {
     <footer data-testid="site-footer" className="mt-10 border-t border-gray-200 bg-white px-4 py-7 text-gray-700">
       
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <span className="font-display text-sm font-bold text-gray-900">NewYono.Games</span>
-          <div className="leading-none">
-            <div className="font-display text-sm font-bold tracking-tight">
-               
-            </div>
-            <div className="mt-1 text-[10px] text-gray-500">Android app directory</div>
-          </div>
+        <div>
+          <div className="font-display text-sm font-bold text-gray-900">NewYono.Games</div>
+          <div className="mt-1 text-[10px] text-gray-500">Android app directory</div>
         </div>
         <button onClick={scrollTop} data-testid="back-to-top" aria-label="Back to top"
           className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 text-gray-700">
