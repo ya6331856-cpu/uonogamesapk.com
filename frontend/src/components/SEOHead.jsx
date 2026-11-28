@@ -22,7 +22,10 @@ export function canonicalize(input) {
   }
 }
 
-function cleanMetaText(value) {\n  return String(value || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();\n}\n\nfunction absoluteUrl(value) {
+function cleanMetaText(value) {
+  return String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+function absoluteUrl(value) {
   if (!value) return DEFAULT_OG;
   try {
     return new URL(value, SITE_URL).toString();
