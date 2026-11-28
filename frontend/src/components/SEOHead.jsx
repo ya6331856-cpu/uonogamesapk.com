@@ -34,6 +34,7 @@ function absoluteUrl(value) {
 export default function SEOHead({
   title,
   description,
+  keywords,
   image,
   canonical,
   noindex = false,
@@ -53,9 +54,11 @@ export default function SEOHead({
     <Helmet>
       <title>{seoTitle}</title>
       <meta name="description" content={seoDescription} />
+      {keywords ? <meta name="keywords" content={String(keywords).slice(0, 500)} /> : null}
       <meta name="robots" content={robots} />
       <link rel="canonical" href={seoCanonical} />
       <meta property="og:type" content={type} />
+      <meta property="og:locale" content="en_US" />
       <meta property="og:site_name" content={SITE_NAME} />
       <meta property="og:title" content={seoTitle} />
       <meta property="og:description" content={seoDescription} />
