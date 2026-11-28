@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "rewrites": [
+    {
+      "source": "/api/sitemap.xml",
+      "destination": "https://uonogamesapk-com-iau6.onrender.com/api/sitemap.xml"
+    }
+  ]
+}
