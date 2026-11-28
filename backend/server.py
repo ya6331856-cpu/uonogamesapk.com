@@ -921,66 +921,62 @@ async def seo_apps_list(admin: dict = Depends(get_current_admin)):
         })
     return result
 
-@api_router.post("/admin/seo/auto-generate/{app_id}")
-async def seo_auto_generate(app_id: str, admin: dict = Depends(get_current_admin)):
-    a = await fbs.get_app(app_id)
-    if not a:
-        raise HTTPException(status_code=404, detail="App not found")
-    name = a.get("name", "")
-    category = a.get("category", "Games")
-    description = a.get("description", "") or ""
-    focus = a.get("focus_keyword") or f"{name} APK Download"
-    title = a.get("seo_title") or f"{name} APK Download - Latest Version | YONO GAMES"
+def _app_seo_fields(app: dict) -> dict:
+    name = (app.get("name") or "Android app").strip()
+    category = (app.get("category") or "Android app").strip()
+    version = (app.get("version") or "").strip()
+    size = (app.get("size") or "").strip()
+    min_android = (app.get("min_android") or "").strip()
+    developer = (app.get("developer") or "").strip()
+    description = re.sub(r"\\s+", " ", re.sub(r"<[^>]*>", " ", app.get("description") or "")).strip()
+
+    title = f"{name} APK Download | NewYono.Games"
     if len(title) > 60:
-        title = title[:57] + "..."
-    desc = a.get("meta_description") or (
-        f"Download {name} APK latest version for free. {description[:110]}"
-        if description else
-        f"Download {name} APK latest version free from YONO GAMES (newyono.games). Fast, safe and verified {category.lower()} download."
-    )
-    if len(desc) > 160:
-        desc = desc[:157] + "..."
-    keywords = a.get("keywords") or (
-        f"{name} apk, {name} download, {name} latest version, {category.lower()} apk, "
-        f"yono games apk, {name.lower()} free download"
-    )
-    updates = {
+        title = title[:57].rsplit(" ", 1)[0] + "..."
+
+    if description:
+        raw_description = f"{name}: {description}"
+    else:
+        facts = [value for value in [category, f"version {version}" if version else "", f"{size} file" if size else "", min_android, f"by {developer}" if developer else ""] if value]
+        detail = ", ".join(facts[:3])
+        raw_description = f"Review {name} on NewYono.Games. {detail}." if detail else f"View the available listing information for {name} on NewYono.Games."
+    desc = raw_description[:157].rsplit(" ", 1)[0] + "..." if len(raw_description) > 160 else raw_description
+
+    keywords = ", ".join(dict.fromkeys([
+        f"{name} APK",
+        f"{name} Android app",
+        f"{name} download",
+        f"{category} apps"
+    ]))
+    return {
         "seo_title": title,
         "meta_description": desc,
         "keywords": keywords,
-        "focus_keyword": focus,
+        "focus_keyword": app.get("focus_keyword") or f"{name} APK"
     }
-    doc = await fbs.update_app(app_id, updates)
-    return doc
+
+
+@api_router.post("/admin/seo/auto-generate/{app_id}")
+async def seo_auto_generate(app_id: str, admin: dict = Depends(get_current_admin)):
+    app_doc = await fbs.get_app(app_id)
+    if not app_doc:
+        raise HTTPException(status_code=404, detail="App not found")
+    updates = _app_seo_fields(app_doc)
+    return await fbs.update_app(app_id, updates)
+
 
 @api_router.post("/admin/seo/bulk-fix")
 async def seo_bulk_fix(admin: dict = Depends(get_current_admin)):
     apps = await fbs.list_apps()
     fixed = 0
-    for a in apps:
-        if a.get("seo_title") and a.get("meta_description") and a.get("keywords"):
-            continue
-        name = a.get("name", "")
-        category = a.get("category", "Games")
-        description = a.get("description", "") or ""
-        updates = {}
-        if not a.get("seo_title"):
-            t = f"{name} APK Download - Latest Version | YONO GAMES"
-            updates["seo_title"] = t[:60]
-        if not a.get("meta_description"):
-            d = (f"Download {name} APK latest version for free. {description[:110]}"
-                 if description else
-                 f"Download {name} APK latest version free from YONO GAMES (newyono.games). Fast, safe and verified {category.lower()} download.")
-            updates["meta_description"] = d[:160]
-        if not a.get("keywords"):
-            updates["keywords"] = (
-                f"{name} apk, {name} download, {name} latest version, "
-                f"{category.lower()} apk, yono games apk"
-            )
-        if not a.get("focus_keyword"):
-            updates["focus_keyword"] = f"{name} APK Download"
+    for app_doc in apps:
+        generated = _app_seo_fields(app_doc)
+        updates = {
+            key: value for key, value in generated.items()
+            if not app_doc.get(key)
+        }
         if updates:
-            await fbs.update_app(a["id"], updates)
+            await fbs.update_app(app_doc["id"], updates)
             fixed += 1
     return {"fixed": fixed, "total": len(apps)}
 
