@@ -928,7 +928,7 @@ def _app_seo_fields(app: dict) -> dict:
     size = (app.get("size") or "").strip()
     min_android = (app.get("min_android") or "").strip()
     developer = (app.get("developer") or "").strip()
-    description = re.sub(r"\\s+", " ", re.sub(r"<[^>]*>", " ", app.get("description") or "")).strip()
+    description = re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", app.get("description") or "")).strip()
 
     title = f"{name} APK Download | NewYono.Games"
     if len(title) > 60:
