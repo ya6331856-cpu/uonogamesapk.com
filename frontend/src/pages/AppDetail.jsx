@@ -18,6 +18,10 @@ function normalize(s) {
     .replace(/[^a-z0-9]+/g, "");
 }
 
+function cleanText(value) {
+  return String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
 function getOrderedSimilarApps(allApps, currentApp) {
   if (!Array.isArray(allApps) || !currentApp) return [];
   const currentCategory = normalize(currentApp.category);
@@ -157,9 +161,9 @@ export default function AppDetail() {
   const factualFallback = app
     ? `Explore ${app.name} on NewYono.Games. ${appFacts.join(", ") || "Review the available app details and installation information"}.`
     : "Review Android game and app details on NewYono.Games.";
-  const pageDescription = app?.meta_description || app?.description || factualFallback;
+  const pageDescription = cleanText(app?.meta_description) || cleanText(app?.description) || factualFallback;
   const pageTitle = app?.seo_title || `${app?.name || "Android Game"} APK: Features, Version & Download`;
-  const gameSchema = app ? { "@context": "https://schema.org", "@type": "SoftwareApplication", name: app.name, applicationCategory: app.category || "GameApplication", operatingSystem: app.min_android || "Android", description: pageDescription, image: (app.og_image || app.icon_url) ? ((app.og_image || app.icon_url).startsWith("http") ? (app.og_image || app.icon_url) : `https://newyono.games${(app.og_image || app.icon_url).startsWith("/") ? "" : "/"}${app.og_image || app.icon_url}`) : undefined, softwareVersion: app.version || undefined, downloadUrl: app.apk_url && app.apk_url.startsWith("http") ? app.apk_url : undefined, url: `https://newyono.games/${app.slug || app.id}` } : null;
+  const gameSchema = app ? { "@context": "https://schema.org", "@type": "SoftwareApplication", name: app.name, applicationCategory: app.category || "SoftwareApplication", operatingSystem: "Android", description: pageDescription, image: (app.og_image || app.icon_url) ? ((app.og_image || app.icon_url).startsWith("http") ? (app.og_image || app.icon_url) : `https://newyono.games${(app.og_image || app.icon_url).startsWith("/") ? "" : "/"}${app.og_image || app.icon_url}`) : undefined, softwareVersion: app.version || undefined, downloadUrl: app.apk_url && app.apk_url.startsWith("http") ? app.apk_url : undefined, url: `https://newyono.games/${app.slug || app.id}` } : null;
   const faqSchema = Array.isArray(app?.faq_items) && app.faq_items.length ? {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -306,7 +310,7 @@ export default function AppDetail() {
           <h2 className="font-display text-base font-bold text-[#111111] flex items-center gap-2">
             <Zap className="h-5 w-5 text-[#FFC107] fill-[#FFC107]" /> About {app?.name}
           </h2>
-          <p className="text-sm leading-relaxed text-[#555555]">{app?.description || `Detailed information for ${app?.name} has not been added yet. Please check back after the listing is reviewed and updated.`}</p>
+          <p className="text-sm leading-relaxed text-[#555555]">{cleanText(app?.description) || factualFallback}</p>
           {Array.isArray(app?.features) && app.features.length > 0 ? <ul className="list-disc pl-5 space-y-1 text-sm text-[#555555]">{app.features.map((feature, index) => <li key={index}>{feature}</li>)}</ul> : null}
           {app?.whats_new ? <div><h3 className="font-semibold text-sm text-[#222]">What's new</h3><p className="text-sm text-[#555555]">{app.whats_new}</p></div> : null}
           {app?.requirements ? <div><h3 className="font-semibold text-sm text-[#222]">Requirements</h3><p className="text-sm text-[#555555]">{app.requirements}</p></div> : null}
