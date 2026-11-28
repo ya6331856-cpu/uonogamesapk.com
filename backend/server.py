@@ -848,8 +848,8 @@ async def seo_meta(slug: str):
         a = await fbs.get_app(slug)
     if not a:
         raise HTTPException(status_code=404, detail="App not found")
-    title = a.get("seo_title") or f"{a.get('name', '')} APK Download - YONO GAMES"
-    desc = a.get("meta_description") or (a.get("description", "")[:160])
+    title = a.get("seo_title") or f"{a.get('name', '')} APK Download | NewYono.Games"
+    desc = a.get("meta_description") or (a.get("description", "")[:160]) or f"View the available listing details for {a.get('name', 'this app')} on NewYono.Games."
     return JSONResponse({
         "slug": a.get("slug", slug),
         "title": title,
