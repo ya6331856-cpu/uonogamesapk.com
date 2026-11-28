@@ -30,7 +30,7 @@ function getOrderedSimilarApps(allApps, currentAppId) {
     const normName = normalize(a.name);
     if (seen.has(normName)) continue;
     seen.add(normName);
-    list.push({ ...a, version: "v2026 Latest" });
+    list.push({ ...a });
   }
   
   const goldRummyIdx = list.findIndex(a => 
@@ -103,7 +103,7 @@ export default function AppDetail() {
         const res = await api.get("/apps?limit=100");
         if (res.data && isMounted) {
           const rawAll = [...(res.data.featured || []), ...(res.data.apps || []), ...(res.data.trending || [])];
-          const all = rawAll.map(a => ({ ...a, version: "v2026 Latest" }));
+          const all = rawAll;
           
           setAllStoreApps(all);
           localStorage.setItem("yono_apps_perm_cache", JSON.stringify(res.data));
@@ -132,7 +132,7 @@ export default function AppDetail() {
     const currentApp = targetApp || app;
     if (!currentApp) return;
 
-    toast.success(`Opening: ${currentApp.name}`, { description: `45 MB • v2026 Latest` });
+    toast.success(`Opening: ${currentApp.name}`, { description: currentApp.size || currentApp.version || "Opening app download" });
     
     if (currentApp.apk_url && currentApp.apk_url.startsWith("http")) {
       window.open(currentApp.apk_url, "_blank"); 
@@ -157,6 +157,14 @@ export default function AppDetail() {
   const pageDescription = app?.meta_description || app?.description || `Read the available details, version information and installation requirements for ${app?.name || "this Android app"} on NewYono.Games.`;
   const pageTitle = app?.seo_title || `${app?.name || "Android Game"} APK: Features, Version & Download`;
   const gameSchema = app ? { "@context": "https://schema.org", "@type": "SoftwareApplication", name: app.name, applicationCategory: app.category || "GameApplication", operatingSystem: app.min_android || "Android", description: pageDescription, image: app.og_image || app.icon_url || undefined, softwareVersion: app.version || undefined, downloadUrl: app.apk_url && app.apk_url.startsWith("http") ? app.apk_url : undefined, url: `https://newyono.games/${app.slug || app.id}` } : null;
+  const faqSchema = Array.isArray(app?.faq_items) && app.faq_items.length ? {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: app.faq_items.filter(item => item.question && item.answer).map(item => ({
+      "@type": "Question", name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer }
+    }))
+  } : null;
   const breadcrumbSchema = app ? { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: "https://newyono.games/" }, { "@type": "ListItem", position: 2, name: app.name, item: `https://newyono.games/${app.slug || app.id}` }] } : null;
 
   if (isLoading && !app) return <main className="min-h-screen grid place-items-center text-sm text-gray-600">Loading game details…</main>;
@@ -164,7 +172,7 @@ export default function AppDetail() {
 
   return (
     <div className="app-shell pb-10 bg-[#FAFAFA] text-[#111111] min-h-screen">
-      <SEOHead title={pageTitle} description={pageDescription} canonical={`https://newyono.games/${app.slug || app.id}`} image={app.og_image || app.icon_url} noindex={Boolean(app.noindex || app.hidden)} structuredData={[gameSchema, breadcrumbSchema].filter(Boolean)} />
+      <SEOHead title={pageTitle} description={pageDescription} canonical={`https://newyono.games/${app.slug || app.id}`} image={app.og_image || app.icon_url} noindex={Boolean(app.noindex || app.hidden)} structuredData={[gameSchema, breadcrumbSchema, faqSchema].filter(Boolean)} />
 
       <div className="sticky top-0 z-30 flex items-center justify-between bg-white/95 px-4 py-2.5 backdrop-blur-md border-b border-[#E5E7EB]">
         <div className="flex items-center gap-3">
@@ -263,7 +271,7 @@ export default function AppDetail() {
                     <AppIcon src={resolveUrl(item.icon_url)} alt={item.name} className="h-10 w-10 rounded-xl object-cover shadow-sm" />
                     <div className="min-w-0 flex-1">
                       <p className="font-display text-xs font-bold text-[#111111] truncate">{item.name}</p>
-                      <p className="text-[10px] text-[#777777]">⭐ {item.rating?.toFixed(1) || "4.8"} • v2026 Latest</p>
+                      <p className="text-[10px] text-[#777777]">{item.version ? `Version ${item.version}` : "App details"}</p>
                     </div>
                   </div>
                 ));
@@ -280,12 +288,12 @@ export default function AppDetail() {
               </span>
               <div>
                 <h2 className="font-display text-sm font-bold text-[#111111]">People Also Like (More Games)</h2>
-                <p className="text-[10px] text-[#888888]">Top trending gaming apps with ₹501 bonus</p>
+                <p className="text-[10px] text-[#888888]">Other available app listings</p>
               </div>
             </div>
             <div className="space-y-3 pt-1">
               {similarApps.map((simApp, idx) => (
-                <AppCard key={simApp.id} app={{ ...simApp, version: "v2026 Latest" }} index={idx} onDownload={handleDownload} />
+                <AppCard key={simApp.id} app={simApp} index={idx} onDownload={handleDownload} />
               ))}
             </div>
           </div>
@@ -302,33 +310,10 @@ export default function AppDetail() {
           {app?.developer ? <p className="text-xs text-[#777777]">Developer: {app.developer}</p> : null}
         </div>
 
-        <div className="rounded-[22px] border border-[#E5E7EB] bg-white p-4 shadow-sm space-y-2.5">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FFF8E1] text-[#FFC107]">
-              <Flame className="h-4 w-4 fill-[#FFC107]" />
-            </span>
-            <div>
-              <h3 className="font-display text-xs sm:text-sm font-bold text-[#111111]">Keywords For {app?.name}</h3>
-              <p className="text-[9px] sm:text-[10px] text-[#888888]">Popular search tags for this specific game</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {gameKeywords.map((kw, i) => (
-              <button
-                key={i}
-                onClick={() => handleKeywordClick(kw)}
-                className="rounded-full border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-1 text-[10px] sm:text-[11px] font-medium text-[#555555] hover:bg-[#FFF8E1] hover:border-[#FFE082] hover:text-[#B45309] transition-colors text-left cursor-pointer"
-              >
-                #{kw}
-              </button>
-            ))}
-          </div>
-        </div>
-
         {/* HOW TO INSTALL SECTION PLACED AT THE BOTTOM */}
         <HowToInstallSection />
 
-        <FaqSection />
+        {Array.isArray(app?.faq_items) && app.faq_items.length > 0 ? <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5"><h2 className="font-display text-base font-bold text-[#111111]">Frequently asked questions about {app.name}</h2><div className="mt-3 space-y-3">{app.faq_items.filter(item => item.question && item.answer).map((item, index) => <details key={index} className="border-b border-[#E5E7EB] pb-3"><summary className="cursor-pointer text-sm font-semibold text-[#222]">{item.question}</summary><p className="mt-2 text-sm leading-relaxed text-[#555]">{item.answer}</p></details>)}</div></section> : null}
       </main>
 
       <SiteFooter />
