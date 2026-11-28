@@ -791,7 +791,9 @@ async def sitemap():
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     urls = [
         f'  <url><loc>{SITE_URL}/</loc><lastmod>{today}</lastmod>'
-        f'<changefreq>daily</changefreq><priority>1.0</priority></url>'
+        f'<changefreq>daily</changefreq><priority>1.0</priority></url>',
+        f'  <url><loc>{SITE_URL}/about</loc><lastmod>{today}</lastmod>'
+        f'<changefreq>monthly</changefreq><priority>0.5</priority></url>'
     ]
     for a in apps:
         loc = f"{SITE_URL}/{_xml_escape(a['slug'])}"
