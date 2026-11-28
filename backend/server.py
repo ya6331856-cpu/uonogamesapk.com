@@ -776,6 +776,7 @@ async def media_repair(admin: dict = Depends(get_current_admin)):
     return {"cleared": cleared, "broken_before": audit["broken_count"]}
 
 SITE_URL = "https://newyono.games"
+API_PUBLIC_URL = os.environ.get("PUBLIC_API_URL", "https://uonogamesapk-com-iau6.onrender.com").rstrip("/")
 
 def _xml_escape(text: str) -> str:
     return (
@@ -800,7 +801,7 @@ async def sitemap():
         lastmod = (a.get("updated_at") or a.get("created_at") or today)[:10]
         img_url = a.get("icon_url", "") or ""
         if img_url and not img_url.startswith("http"):
-            img_url = f"{SITE_URL}{img_url}"
+            img_url = f"{API_PUBLIC_URL}{img_url}"
         image_block = ""
         if img_url:
             image_block = (
