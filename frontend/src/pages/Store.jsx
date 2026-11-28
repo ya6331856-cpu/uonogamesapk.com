@@ -1,17 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
-import api, { API, resolveUrl } from "@/lib/api";
+import api, { API } from "@/lib/api";
 import SEOHead from "@/components/SEOHead";
-import { useSettings, sectionEnabled } from "@/context/SettingsContext";
 import AppCard from "@/components/AppCard";
-import FaqSection from "@/components/FaqSection";
-import LegalSection from "@/components/LegalSection";
 import LegalDialog from "@/components/LegalDialog";
 import SiteFooter from "@/components/SiteFooter";
-import ReviewsSection from "@/components/ReviewsSection";
-import OptimizedImage from "@/components/OptimizedImage";
 import HowToInstallSection from "@/components/HowToInstallSection";
 import { Input } from "@/components/ui/input";
 
@@ -22,14 +16,7 @@ function normalize(s) {
     .replace(/[^a-z0-9]+/g, "");
 }
 
-const SORTS = [
-  { value: "downloads", label: "Most Downloaded" },
-  { value: "rating", label: "Top Rated" },
-  { value: "newest", label: "Newest" },
-];
-
 export default function Store() {
-  const { settings } = useSettings();
   const navigate = useNavigate();
   
   const cachedData = typeof window !== "undefined" ? localStorage.getItem("yono_apps_perm_cache") : null;
@@ -43,8 +30,6 @@ export default function Store() {
 
   const [data, setData] = useState(() => parsedCache);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
-  const [sort, setSort] = useState("downloads");
   const [legalId, setLegalId] = useState(null);
 
   const fetchApps = async () => {
@@ -77,46 +62,15 @@ export default function Store() {
     return rawList.filter(app => !app.hidden && !app.noindex);
   }, [data, parsedCache]);
 
-  const aggregateStats = useMemo(() => {
-    const rated = allAppsList.filter(app => Number.isFinite(Number(app.rating)) && Number(app.rating) > 0);
-    return {
-      downloads: allAppsList.reduce((sum, app) => sum + (Number(app.downloads) || 0), 0),
-      verified: allAppsList.filter(app => app.verified === true).length,
-      rating: rated.length ? (rated.reduce((sum, app) => sum + Number(app.rating), 0) / rated.length).toFixed(1) : null
-    };
-  }, [allAppsList]);
-
-  const topApps = useMemo(() => {
-    const list = [...allAppsList];
-    if (list.length === 0) return [];
-
-    // Boss Rummy, Money Rummy aur Gold Rummy ko top par set kiya gaya hai
-    const prioritized = [
-      list.find(a => normalize(a.name).includes("bossrummy")),
-      list.find(a => normalize(a.name).includes("moneyrummy")),
-      list.find(a => normalize(a.name).includes("goldrummy"))
-    ].filter(Boolean);
-    const usedIds = new Set(prioritized.map(app => app.id));
-    return [...prioritized, ...list.filter(app => !usedIds.has(app.id))];
-  }, [allAppsList]);
-
   const filteredApps = useMemo(() => {
-    let list = [...allAppsList];
-    if (category !== "All") {
-      list = list.filter(a => normalize(a.category) === normalize(category));
-    }
-    if (search.trim()) {
-      const q = normalize(search);
-      list = list.filter(a => normalize(a.name).includes(q) || normalize(a.description).includes(q) || normalize(a.category).includes(q));
-    }
-    
-    list.sort((a, b) => {
-      if (sort === "rating") return (b.rating || 0) - (a.rating || 0);
-      if (sort === "newest") return new Date(b.created_at || 0) - new Date(b.created_at || 0);
-      return (b.downloads || 0) - (a.downloads || 0);
-    });
-    return list;
-  }, [allAppsList, category, search, sort]);
+    if (!search.trim()) return allAppsList;
+    const query = normalize(search);
+    return allAppsList.filter(app =>
+      normalize(app.name).includes(query) ||
+      normalize(app.description).includes(query) ||
+      normalize(app.category).includes(query)
+    );
+  }, [allAppsList, search]);
 
   return (
     <div className="min-h-screen bg-white text-gray-900">
@@ -158,13 +112,9 @@ export default function Store() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-gray-900">All Games</h3>
-              <span className="text-xs text-[#777777]">{filteredApps.length} games</span>
+              <span className="text-xs text-gray-500">{filteredApps.length} apps</span>
             </div>
-            <div className="space-y-3">
-              {filteredApps.map((app, idx) => (
-                <AppCard key={app.id || idx} app={app} index={idx} onDownload={handleDownload} />
-              ))}
-            </div>
+            {filteredApps.length ? <div className="space-y-3">{filteredApps.map(app => <AppCard key={app.id} app={app} onDownload={handleDownload} />)}</div> : <p className="rounded-lg border border-gray-200 px-4 py-8 text-center text-sm text-gray-500">No matching apps found. Try another search.</p>}
           </div>
         </div>
 
