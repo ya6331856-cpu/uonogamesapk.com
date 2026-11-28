@@ -28,7 +28,7 @@ export default function AppCard({ app, onDownload }) {
           {badge ? <span className="absolute -right-1 -top-1 rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-900">{badge.label}</span> : null}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-gray-900">{app.name}</span>
+          <span className="block whitespace-normal break-words text-sm font-semibold leading-snug text-gray-900">{app.name}</span>
           <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
             {app.size && app.size !== "0 MB" ? <span>{app.size}</span> : null}
             {app.verified === true ? <span className="inline-flex items-center gap-1 text-green-700"><BadgeCheck className="h-3.5 w-3.5" /> Verified</span> : null}
