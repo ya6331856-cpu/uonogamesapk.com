@@ -76,7 +76,7 @@ export default function AppDetail() {
   const allCachedApps = useMemo(() => {
     if (!parsedCache) return [];
     const combined = [...(parsedCache.apps || []), ...(parsedCache.featured || []), ...(parsedCache.trending || [])];
-    return combined.map(app => ({ ...app, version: "v2026 Latest" }));
+    return combined;
   }, [parsedCache]);
 
   const initialApp = useMemo(() => {
@@ -91,7 +91,6 @@ export default function AppDetail() {
   const [allStoreApps, setAllStoreApps] = useState(allCachedApps);
   const [similarApps, setSimilarApps] = useState(() => getOrderedSimilarApps(allCachedApps, initialApp?.id));
 
-  const [searchQuery, setSearchQuery] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
@@ -160,7 +159,7 @@ export default function AppDetail() {
 
   const pageDescription = app?.meta_description || app?.description || `Read the available details, version information and installation requirements for ${app?.name || "this Android app"} on NewYono.Games.`;
   const pageTitle = app?.seo_title || `${app?.name || "Android Game"} APK: Features, Version & Download`;
-  const gameSchema = app ? { "@context": "https://schema.org", "@type": "SoftwareApplication", name: app.name, applicationCategory: app.category || "GameApplication", operatingSystem: app.min_android || "Android", description: pageDescription, image: app.og_image || app.icon_url || undefined, softwareVersion: app.version || undefined, downloadUrl: app.apk_url && app.apk_url.startsWith("http") ? app.apk_url : undefined, url: `https://newyono.games/${app.slug || app.id}` } : null;
+  const gameSchema = app ? { "@context": "https://schema.org", "@type": "SoftwareApplication", name: app.name, applicationCategory: app.category || "GameApplication", operatingSystem: app.min_android || "Android", description: pageDescription, image: (app.og_image || app.icon_url) ? ((app.og_image || app.icon_url).startsWith("http") ? (app.og_image || app.icon_url) : `https://newyono.games${(app.og_image || app.icon_url).startsWith("/") ? "" : "/"}${app.og_image || app.icon_url}`) : undefined, softwareVersion: app.version || undefined, downloadUrl: app.apk_url && app.apk_url.startsWith("http") ? app.apk_url : undefined, url: `https://newyono.games/${app.slug || app.id}` } : null;
   const faqSchema = Array.isArray(app?.faq_items) && app.faq_items.length ? {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -172,7 +171,7 @@ export default function AppDetail() {
   const breadcrumbSchema = app ? { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: "https://newyono.games/" }, { "@type": "ListItem", position: 2, name: app.name, item: `https://newyono.games/${app.slug || app.id}` }] } : null;
 
   if (isLoading && !app) return <main className="min-h-screen grid place-items-center text-sm text-gray-600">Loading game details…</main>;
-  if (!app) return <main className="min-h-screen flex flex-col items-center justify-center gap-3 px-6 text-center"><h1 className="text-2xl font-bold">Game not found</h1><p className="max-w-md text-sm text-gray-600">This game page may have been removed or its address may be incorrect. Browse the current game directory to find available listings.</p><button onClick={() => navigate("/")} className="rounded-full bg-amber-400 px-5 py-2.5 font-semibold text-black">Browse games</button></main>;
+  if (!app) return <><SEOHead title="Game not found | NewYono.Games" description="This game listing could not be found." noindex /><main className="min-h-screen flex flex-col items-center justify-center gap-3 px-6 text-center"><h1 className="text-2xl font-bold">Game not found</h1><p className="max-w-md text-sm text-gray-600">This game page may have been removed or its address may be incorrect. Browse the current game directory to find available listings.</p><button onClick={() => navigate("/")} className="rounded-full bg-amber-400 px-5 py-2.5 font-semibold text-black">Browse games</button></main></>;
 
   return (
     <div className="app-shell pb-10 bg-[#FAFAFA] text-[#111111] min-h-screen">
