@@ -79,12 +79,12 @@ export const SiteFooter = ({ onOpenLegal }) => {
 
       <nav className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
         <Link to="/about" data-testid="footer-link-about" className="text-xs font-medium text-white/70 transition-colors hover:text-[#FFD54F]">About</Link>
-        {FOOTER_LINKS.map((l) => (
+        {onOpenLegal ? FOOTER_LINKS.map((l) => (
           <button key={l.id} data-testid={`footer-link-${l.id}`} onClick={() => onOpenLegal(l.id)}
             className="text-xs font-medium text-white/70 transition-colors hover:text-[#FFD54F]">
             {l.label}
           </button>
-        ))}
+        )) : null}
       </nav>
 
       <div className="mt-4 flex items-center gap-3">
