@@ -27,7 +27,7 @@ export default function Store() {
   }, [cachedData]);
 
   const [data, setData] = useState(() => parsedCache);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get("search") || "");
   const [legalId, setLegalId] = useState(null);
 
   const fetchApps = async () => {
@@ -56,9 +56,29 @@ export default function Store() {
   };
 
   const allAppsList = useMemo(() => {
-    const rawList = data?.apps || parsedCache?.apps || data?.featured || parsedCache?.featured || [];
-    return rawList.filter(app => !app.hidden && !app.noindex);
+    const source = data || parsedCache || {};
+    const combined = [...(source.featured || []), ...(source.apps || []), ...(source.trending || [])];
+    const seen = new Set();
+    return combined.filter(app => {
+      if (!app || app.hidden || app.noindex) return false;
+      const key = String(app.id || app.slug || app.name || "");
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   }, [data, parsedCache]);
+
+  const directorySchema = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Android games and apps on NewYono.Games",
+    itemListElement: allAppsList.slice(0, 100).map((app, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: app.name,
+      url: `https://newyono.games/${app.slug || app.id}`
+    }))
+  };
 
   const filteredApps = useMemo(() => {
     if (!search.trim()) return allAppsList;
@@ -74,11 +94,12 @@ export default function Store() {
     <div className="min-h-screen bg-white text-gray-900">
       <SEOHead
         title="NewYono.Games | Android Games & APK Directory"
-        description="Browse Android games and apps on NewYono.Games. Compare available versions, app details and device requirements, and read installation guidance."
+        description="Browse Android games and apps on NewYono.Games. Explore individual listings, review available app details and device requirements, and find installation guidance."
         canonical="https://newyono.games/"
         structuredData={[
           { "@context": "https://schema.org", "@type": "WebSite", name: "NewYono.Games", url: "https://newyono.games/" },
-          { "@context": "https://schema.org", "@type": "Organization", name: "NewYono.Games", url: "https://newyono.games/" }
+          { "@context": "https://schema.org", "@type": "Organization", name: "NewYono.Games", url: "https://newyono.games/" },
+          directorySchema
         ]}
       />
       
@@ -109,7 +130,7 @@ export default function Store() {
           {/* ALL GAMES LIST */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-gray-900">All Games</h3>
+              <h1 className="font-display text-lg font-bold text-gray-900">Android Games & Apps</h1>
               <span className="text-xs text-gray-500">{filteredApps.length} apps</span>
             </div>
             {filteredApps.length ? <div className="space-y-3">{filteredApps.map(app => <AppCard key={app.id} app={app} onDownload={handleDownload} />)}</div> : <p className="rounded-lg border border-gray-200 px-4 py-8 text-center text-sm text-gray-500">No matching apps found. Try another search.</p>}
