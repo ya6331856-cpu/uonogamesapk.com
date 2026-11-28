@@ -1,25 +1,15 @@
 {
-  "short_name": "YONO GAMES",
-  "name": "YONO GAMES - Play and Win",
-  "description": "India's most trusted rummy & gaming APK platform. Download premium apps, play cash games and win real money.",
+  "short_name": "NewYono",
+  "name": "NewYono.Games - Android Game & App Directory",
+  "description": "Browse Android games and apps, review listing details and check installation requirements.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0A0A0A",
-  "theme_color": "#0A0A0A",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }
