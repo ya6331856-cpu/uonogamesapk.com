@@ -1,5 +1,5 @@
 export default async function handler(req, res) {
-  const backend = (process.env.BACKEND_URL || process.env.VITE_BACKEND_URL || "https://uonogamesapk-com-iau6.onrender.com").replace(/\\/$/, "");
+  const backend = (process.env.BACKEND_URL || process.env.VITE_BACKEND_URL || "https://uonogamesapk-com-iau6.onrender.com").replace(/\/$/, "");
   try {
     const upstream = await fetch(`${backend}/api/sitemap.xml`, {
       headers: { Accept: "application/xml, text/xml" }
