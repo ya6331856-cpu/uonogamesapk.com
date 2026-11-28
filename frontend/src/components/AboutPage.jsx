@@ -21,8 +21,8 @@ export default function AboutPage() {
           mainEntity: { "@type": "Organization", name: "NewYono.Games", url: "https://newyono.games/" }
         }}
       />
-      <div className="mx-auto flex min-h-screen max-w-3xl flex-col bg-white shadow-sm">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-gray-200 bg-white/95 px-4 py-3 backdrop-blur">
+      <div className="mx-auto flex min-h-screen w-full max-w-4xl flex-col bg-white">
+        <header className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3">
           <button onClick={() => navigate(-1)} aria-label="Go back" className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200">
             <ArrowLeft className="h-4 w-4" />
           </button>
