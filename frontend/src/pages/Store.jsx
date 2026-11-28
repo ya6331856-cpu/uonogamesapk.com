@@ -1,13 +1,11 @@
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { Search, Download, Sparkles, TrendingUp, ShieldCheck, ArrowDownWideNarrow, X, Flame, Trophy, Gift, Star, BadgeCheck, Crown, Send } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import api, { API, resolveUrl } from "@/lib/api";
 import SEOHead from "@/components/SEOHead";
 import { useSettings, sectionEnabled } from "@/context/SettingsContext";
 import AppCard from "@/components/AppCard";
-import AppIcon from "@/components/AppIcon";
-import RippleButton from "@/components/RippleButton";
 import FaqSection from "@/components/FaqSection";
 import LegalSection from "@/components/LegalSection";
 import LegalDialog from "@/components/LegalDialog";
@@ -16,9 +14,6 @@ import ReviewsSection from "@/components/ReviewsSection";
 import OptimizedImage from "@/components/OptimizedImage";
 import HowToInstallSection from "@/components/HowToInstallSection";
 import { Input } from "@/components/ui/input";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
 
 function normalize(s) {
   return String(s || "")
@@ -124,7 +119,7 @@ export default function Store() {
   }, [allAppsList, category, search, sort]);
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-[#111111] pb-16">
+    <div className="min-h-screen bg-white text-gray-900">
       <SEOHead
         title="NewYono.Games | Android Games & APK Directory"
         description="Browse Android games and apps on NewYono.Games. Compare available versions, app details and device requirements, and read installation guidance."
@@ -135,183 +130,34 @@ export default function Store() {
         ]}
       />
       
-      <div className="max-w-md mx-auto bg-white min-h-screen shadow-sm flex flex-col">
-        <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#E5E7EB] px-4 py-3 flex items-center justify-between">
+      <div className="mx-auto flex min-h-screen w-full max-w-4xl flex-col bg-white">
+        <header className="border-b border-gray-200 bg-white px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="font-display font-extrabold text-lg bg-gradient-to-r from-[#FFC107] to-[#FF9800] bg-clip-text text-transparent">NewYono.Games</span>
+            <span className="font-display font-bold text-lg text-gray-900">NewYono.Games</span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#22C55E] bg-[#F0FDF4] px-2 py-1 rounded-full">
-              <ShieldCheck className="h-3.5 w-3.5" /> App directory
-            </span>
-          </div>
+          <span className="text-xs text-gray-500">Android app directory</span>
         </header>
 
-        <div className="p-4 space-y-4 flex-1">
-          {/* STATS BAR */}
-          <div className="grid grid-cols-3 gap-2 bg-white border border-[#E5E7EB] rounded-2xl p-3 shadow-sm text-center">
-            <div className="flex flex-col items-center">
-              <Download className="h-4 w-4 text-[#D97706] mb-0.5" />
-              <span className="text-xs font-bold text-[#111111]">{aggregateStats.downloads ? aggregateStats.downloads.toLocaleString() : "—"}</span>
-              <span className="text-[10px] text-[#777777]">Listed downloads</span>
-            </div>
-            <div className="flex flex-col items-center border-x border-[#E5E7EB]">
-              <ShieldCheck className="h-4 w-4 text-[#16A34A] mb-0.5" />
-              <span className="text-xs font-bold text-[#111111]">{aggregateStats.verified || "—"}</span>
-              <span className="text-[10px] text-[#777777]">Verified listings</span>
-            </div>
-            <div className="flex flex-col items-center">
-              <Star className="h-4 w-4 text-[#FFC107] fill-[#FFC107] mb-0.5" />
-              <span className="text-xs font-bold text-[#111111]">{aggregateStats.rating || "—"}</span>
-              <span className="text-[10px] text-[#777777]">Rating</span>
-            </div>
-          </div>
-
-          {/* FEATURED GAMES SLIDER */}
-          {topApps.length > 0 && !search && category === "All" && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between px-1">
-                <h3 className="font-display font-bold text-sm text-[#111111] flex items-center gap-1.5">
-                  <Crown className="h-4 w-4 text-[#FFC107]" /> Trending Featured Games
-                </h3>
-                <span className="text-xs text-[#777777]">Swipe to explore ➔</span>
-              </div>
-              
-              <div className="w-full overflow-x-auto pb-3 pt-1" style={{ WebkitOverflowScrolling: "touch", scrollbarWidth: "none" }}>
-                <div className="flex gap-2.5 px-1 w-max items-center">
-                  {topApps.map((app, idx) => {
-                    const rankNumber = idx + 1;
-                    const isTop1 = rankNumber === 1;
-                    return (
-                      <div 
-                        key={app.id || idx} 
-                        onClick={() => {
-                          if (window._adCooldown) return;
-                          window._adCooldown = true;
-                          setTimeout(() => { window._adCooldown = false; }, 2000);
-                          window.scrollTo({ top: 0, behavior: "smooth" });
-                          navigate(`/${app.slug || `app/${app.id}`}`, { state: { app } });
-                        }}
-                        className={`relative shrink-0 cursor-pointer rounded-2xl border p-2.5 flex flex-col items-center text-center justify-between transition-all select-none ${
-                          isTop1 
-                            ? "w-[126px] min-h-[205px] border-2 border-[#FFC107] bg-gradient-to-b from-[#FFFDF5] to-white shadow-[0_4px_16px_rgba(255,193,7,0.2)] z-10" 
-                            : "w-[114px] min-h-[190px] border-[#E5E7EB] bg-white shadow-sm opacity-95"
-                        }`}
-                      >
-                        <div 
-                          className="absolute -left-1 -top-1.5 flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-black text-white shadow-sm border border-white pointer-events-none"
-                          style={{
-                            background: rankNumber === 1 
-                              ? "linear-gradient(135deg, #FFD700 0%, #FF8C00 100%)" 
-                              : rankNumber <= 3 
-                              ? "linear-gradient(135deg, #FF9800 0%, #F57C00 100%)" 
-                              : "linear-gradient(135deg, #424242 0%, #212121 100%)"
-                          }}
-                        >
-                          <Crown className="h-2 w-2 text-white fill-white" />
-                          <span>#{rankNumber}</span>
-                        </div>
-
-                        <div className="flex flex-col items-center w-full mt-1">
-                          <div className="relative">
-                            <AppIcon
-                              src={resolveUrl(app.icon_url)}
-                              alt={app.name}
-                              className={`${isTop1 ? "h-12 w-12" : "h-10 w-10"} rounded-[12px] ring-1 ring-black/5 object-cover shadow-sm`}
-                            />
-                            <span className="absolute -right-1 -top-1 rounded-full bg-red-500 px-1 py-0.2 text-[6px] font-extrabold text-white shadow-sm leading-none">
-                              HOT
-                            </span>
-                          </div>
-
-                          <h4 className="mt-1.5 line-clamp-2 leading-tight font-display text-[10px] font-bold text-[#111111] w-full h-7 flex items-center justify-center">
-                            {app.name}
-                          </h4>
-
-                          <div className="mt-1 space-y-0.5 w-full">
-                            <div className="flex items-center justify-center gap-0.5 text-[9px] font-semibold text-[#555555]">
-                              <Star className="h-2.5 w-2.5 fill-[#FFC107] text-[#FFC107]" />
-                              <span>{Number.isFinite(Number(app.rating)) && Number(app.rating) > 0 ? Number(app.rating).toFixed(1) : "—"}</span>
-                            </div>
-                            {app.signup_bonus ? (
-                              <div className="flex items-center justify-center gap-0.5 text-[8.5px] font-extrabold text-[#D97706] truncate">
-                                <Gift className="h-2 w-2 shrink-0" /> {app.signup_bonus}
-                              </div>
-                            ) : (
-                              <div className="text-[8.5px] text-transparent">Bonus</div>
-                            )}
-                            {app.min_withdraw ? (
-                              <div className="text-[8.5px] font-bold text-[#16A34A] truncate">
-                                Min {app.min_withdraw}
-                              </div>
-                            ) : (
-                              <div className="text-[8.5px] text-transparent">Min W/D</div>
-                            )}
-                          </div>
-                        </div>
-
-                        <RippleButton
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (window._adCooldown) return;
-                            window._adCooldown = true;
-                            setTimeout(() => { window._adCooldown = false; }, 2000);
-                            handleDownload(app);
-                          }}
-                          className={`mt-2 w-full flex items-center justify-center gap-1 rounded-full py-1 text-[9.5px] font-bold shadow-sm ${
-                            isTop1 
-                              ? "bg-gradient-to-r from-[#FFC107] to-[#FF9800] text-white hover:opacity-95 shadow-sm" 
-                              : "bg-[#FFC107] text-[#111111] hover:bg-[#FFB300]"
-                          }`}
-                        >
-                          <Download className="h-2.5 w-2.5" /> Get
-                        </RippleButton>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* TELEGRAM JOIN BANNER */}
-          <div 
-            onClick={() => window.open("https://t.me/yonoagencynetworkofficial", "_blank")}
-            className="cursor-pointer bg-gradient-to-r from-[#E0F2FE50] to-[#E0F2FE] border border-[#BAE6FD] rounded-2xl p-3 flex items-center justify-between shadow-sm hover:shadow transition-all"
-          >
-            <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-full bg-[#0284C7] flex items-center justify-center text-white shadow-sm shrink-0">
-                <Send className="h-4 w-4" />
-              </div>
-              <div>
-                <h4 className="font-display font-bold text-xs text-[#0369A1]">Join our Telegram</h4>
-                <p className="text-[10px] text-[#0284C7]">Get instant updates & new APK releases</p>
-              </div>
-            </div>
-            <span className="bg-[#0284C7] text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-sm">
-              Join
-            </span>
-          </div>
-
+        <div className="flex-1 space-y-6 px-4 py-6">
           <div className="rounded-2xl border border-sky-100 bg-sky-50 px-4 py-3 text-xs leading-relaxed text-sky-900">
             Check each app's version, developer information and device requirements before installing. App availability and features may change.
           </div>
 
           {/* SEARCH BAR */}
-          <div className="relative pt-1">
+          <div className="relative">
             <Search className="absolute left-3.5 top-4 h-4 w-4 text-[#999999]" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search games and apps..."
-              className="pl-10 rounded-2xl bg-[#F8F9FA] border-[#E5E7EB] text-sm py-2.5"
+              className="h-12 rounded-lg border-gray-300 bg-white pl-10 text-sm"
             />
           </div>
 
           {/* ALL GAMES LIST */}
-          <div className="space-y-3 pt-1">
+          <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-display font-bold text-sm text-[#111111]">All Games</h3>
+              <h3 className="font-display text-lg font-bold text-gray-900">All Games</h3>
               <span className="text-xs text-[#777777]">{filteredApps.length} games</span>
             </div>
             <div className="space-y-3">
@@ -322,13 +168,13 @@ export default function Store() {
           </div>
         </div>
 
-        <section className="bg-white border-t border-[#E5E7EB] px-4 py-6 space-y-4 text-xs text-[#555555] leading-relaxed">
+        <section className="border-t border-gray-200 bg-white px-4 py-6 space-y-4 text-sm text-gray-600 leading-relaxed">
           <div>
-            <h2 className="font-display font-bold text-base text-[#111111]">Explore Android games and apps</h2>
+            <h2 className="font-display font-semibold text-base text-gray-900">Explore Android games and apps</h2>
             <p className="mt-2">NewYono.Games is an app directory that helps visitors browse available Android game and app listings. Open an individual listing to review its description, available version, file size, developer details, supported Android version and any installation notes supplied for that app.</p>
           </div>
           <div>
-            <h3 className="font-display font-bold text-sm text-[#111111]">Before installing an APK</h3>
+            <h3 className="font-display font-semibold text-sm text-gray-900">Before installing an APK</h3>
             <ul className="mt-2 list-disc pl-5 space-y-1">
               <li>Check the app name, developer and version against the developer's official information.</li>
               <li>Review the requested permissions and keep Google Play Protect enabled.</li>
