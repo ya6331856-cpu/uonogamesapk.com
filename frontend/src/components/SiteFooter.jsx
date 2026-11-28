@@ -74,7 +74,7 @@ export const SiteFooter = ({ onOpenLegal }) => {
       </div>
 
       <p className="mt-3 text-xs leading-relaxed text-white/60">
-        {b.footer_text || "India's most trusted rummy & gaming APK platform. Play cash games, win real money, instant withdrawal."}
+        {b.footer_text || "Browse app listings, review available details and check installation requirements before installing."}
       </p>
 
       <nav className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
@@ -100,7 +100,7 @@ export const SiteFooter = ({ onOpenLegal }) => {
       </div>
 
       <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">
-        <p className="text-[11px] text-white/50">&copy; {year} YONO GAMES · uonogamesapk.com</p>
+        <p className="text-[11px] text-white/50">&copy; {year} NewYono.Games</p>
         <Link to="/admin/login" data-testid="admin-link" className="text-[11px] font-medium text-white/50 hover:text-[#FFD54F]">
           Admin Login
         </Link>
