@@ -134,7 +134,17 @@ export default function AppDetail() {
     }
   };
 
-  const pageDescription = app?.meta_description || app?.description || `Read the available details, version information and installation requirements for ${app?.name || "this Android app"} on NewYono.Games.`;
+  const appFacts = [
+    app?.category,
+    app?.version ? `version ${app.version}` : "",
+    app?.size && app.size !== "0 MB" ? `${app.size} file` : "",
+    app?.developer ? `by ${app.developer}` : "",
+    app?.min_android ? `requires Android ${app.min_android}` : "",
+  ].filter(Boolean);
+  const factualFallback = app
+    ? `Explore ${app.name} on NewYono.Games. ${appFacts.join(", ") || "Review the available app details and installation information"}.`
+    : "Review Android game and app details on NewYono.Games.";
+  const pageDescription = app?.meta_description || app?.description || factualFallback;
   const pageTitle = app?.seo_title || `${app?.name || "Android Game"} APK: Features, Version & Download`;
   const gameSchema = app ? { "@context": "https://schema.org", "@type": "SoftwareApplication", name: app.name, applicationCategory: app.category || "GameApplication", operatingSystem: app.min_android || "Android", description: pageDescription, image: (app.og_image || app.icon_url) ? ((app.og_image || app.icon_url).startsWith("http") ? (app.og_image || app.icon_url) : `https://newyono.games${(app.og_image || app.icon_url).startsWith("/") ? "" : "/"}${app.og_image || app.icon_url}`) : undefined, softwareVersion: app.version || undefined, downloadUrl: app.apk_url && app.apk_url.startsWith("http") ? app.apk_url : undefined, url: `https://newyono.games/${app.slug || app.id}` } : null;
   const faqSchema = Array.isArray(app?.faq_items) && app.faq_items.length ? {
@@ -152,7 +162,7 @@ export default function AppDetail() {
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-4xl bg-white pb-10 text-gray-900">
-      <SEOHead title={pageTitle} description={pageDescription} canonical={`https://newyono.games/${app.slug || app.id}`} image={app.og_image || app.icon_url} noindex={Boolean(app.noindex || app.hidden)} structuredData={[gameSchema, breadcrumbSchema, faqSchema].filter(Boolean)} />
+      <SEOHead title={pageTitle} description={pageDescription} keywords={app?.keywords || [app?.name ? `${app.name} APK` : "", app?.name ? `${app.name} Android app` : "", app?.category ? `${app.category} games` : ""].filter(Boolean).join(", ")} canonical={`https://newyono.games/${app.slug || app.id}`} image={app.og_image || app.icon_url} noindex={Boolean(app.noindex || app.hidden)} structuredData={[gameSchema, breadcrumbSchema, faqSchema].filter(Boolean)} />
 
       <div className="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3">
         <div className="flex items-center gap-3">
@@ -201,7 +211,7 @@ export default function AppDetail() {
         <div className="pt-2">
           <RippleButton 
             onClick={() => handleDownload(app)} 
-            className="w-full flex items-center justify-center gap-2.5 rounded-[22px] bg-[#FFC107] py-4 text-base font-extrabold text-[#111111] border border-gray-300 bg-gray-900 hover:bg-gray-800 cursor-pointer"
+            className="w-full flex items-center justify-center gap-2.5 rounded-lg bg-gray-900 py-3.5 text-sm font-semibold text-white hover:bg-gray-800"
           >
             <Download className="h-5 w-5" />
             <span>Download {app?.name || "App"}{app?.size && app.size !== "0 MB" ? ` (${app.size})` : ""}</span>
