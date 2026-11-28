@@ -158,7 +158,7 @@ export default function Store() {
             <div className="flex flex-col items-center border-x border-[#E5E7EB]">
               <ShieldCheck className="h-4 w-4 text-[#16A34A] mb-0.5" />
               <span className="text-xs font-bold text-[#111111]">{aggregateStats.verified || "—"}</span>
-              <span className="text-[10px] text-[#777777]">Verified</span>
+              <span className="text-[10px] text-[#777777]">Verified listings</span>
             </div>
             <div className="flex flex-col items-center">
               <Star className="h-4 w-4 text-[#FFC107] fill-[#FFC107] mb-0.5" />
@@ -303,7 +303,7 @@ export default function Store() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search 100+ games..."
+              placeholder="Search games and apps..."
               className="pl-10 rounded-2xl bg-[#F8F9FA] border-[#E5E7EB] text-sm py-2.5"
             />
           </div>
