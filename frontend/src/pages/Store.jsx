@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import api, { API } from "@/lib/api";
 import SEOHead from "@/components/SEOHead";
 import AppCard from "@/components/AppCard";
@@ -17,7 +16,6 @@ function normalize(s) {
 }
 
 export default function Store() {
-  const navigate = useNavigate();
   
   const cachedData = typeof window !== "undefined" ? localStorage.getItem("yono_apps_perm_cache") : null;
   const parsedCache = useMemo(() => {
