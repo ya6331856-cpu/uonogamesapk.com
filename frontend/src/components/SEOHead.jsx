@@ -1,48 +1,75 @@
-import { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 
 const SITE_URL = "https://newyono.games";
-const SITE_NAME = "YONO GAMES";
+const SITE_NAME = "NewYono.Games";
+const DEFAULT_TITLE = "NewYono.Games | Android Game & App Directory";
+const DEFAULT_DESCRIPTION = "Explore Android games and apps on NewYono.Games. Read app details, check available versions and requirements, and find installation information before downloading.";
 const DEFAULT_OG = `${SITE_URL}/logo-v2.png`;
 
-function absUrl(u) {
-  if (!u) return SITE_URL;
-  if (u.startsWith("http")) return u;
-  return `${SITE_URL}${u.startsWith("/") ? "" : "/"}${u}`;
-}
-
 export function canonicalize(input) {
-  if (!input) return SITE_URL;
   try {
-    const url = new URL(input, SITE_URL);
+    const url = new URL(input || SITE_URL, SITE_URL);
+    // Keep the primary hostname even if an old www or legacy URL is passed.
+    url.protocol = "https:";
+    url.hostname = "newyono.games";
+    url.port = "";
     url.hash = "";
     url.search = "";
-    let p = url.pathname;
-    if (p.length > 1 && p.endsWith("/")) {
-      p = p.slice(0, -1);
-    }
-    url.pathname = p;
+    if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\\/+$/, "");
     return url.toString();
-  } catch (e) {
-    return input;
+  } catch {
+    return SITE_URL;
   }
 }
 
-export default function SEOHead({ title, description, image, canonical }) {
-  const seoTitle = title ? `${title} | ${SITE_NAME}` : `YONO GAMES 2026: Official APK Download | ₹501 Bonus & Real Cash Games`;
-  const seoDescription = description || "Download official Yono Games APK 2026. Explore 100+ trusted Rummy, Teen Patti & Slot apps with ₹501 free sign-up bonus, khelo or jeeto laakho cash, and instant UPI withdrawals.";
-  const seoImage = image ? absUrl(image) : DEFAULT_OG;
-  const seoCanonical = canonical ? canonicalize(canonical) : SITE_URL;
+function absoluteUrl(value) {
+  if (!value) return DEFAULT_OG;
+  try {
+    return new URL(value, SITE_URL).toString();
+  } catch {
+    return DEFAULT_OG;
+  }
+}
+
+export default function SEOHead({
+  title,
+  description,
+  image,
+  canonical,
+  noindex = false,
+  structuredData,
+  type = "website",
+}) {
+  const seoTitle = (title || DEFAULT_TITLE).trim().slice(0, 65);
+  const seoDescription = (description || DEFAULT_DESCRIPTION).trim().slice(0, 160);
+  const seoImage = absoluteUrl(image);
+  const seoCanonical = canonicalize(canonical || SITE_URL);
+  const robots = noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large";
+  const schema = structuredData
+    ? (Array.isArray(structuredData) ? structuredData : [structuredData])
+    : [];
 
   return (
     <Helmet>
       <title>{seoTitle}</title>
       <meta name="description" content={seoDescription} />
+      <meta name="robots" content={robots} />
       <link rel="canonical" href={seoCanonical} />
+      <meta property="og:type" content={type} />
+      <meta property="og:site_name" content={SITE_NAME} />
       <meta property="og:title" content={seoTitle} />
       <meta property="og:description" content={seoDescription} />
       <meta property="og:image" content={seoImage} />
       <meta property="og:url" content={seoCanonical} />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content={seoTitle} />
+      <meta name="twitter:description" content={seoDescription} />
+      <meta name="twitter:image" content={seoImage} />
+      {schema.map((item, index) => (
+        <script key={index} type="application/ld+json">
+          {JSON.stringify(item)}
+        </script>
+      ))}
     </Helmet>
   );
 }
