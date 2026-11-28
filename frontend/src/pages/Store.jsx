@@ -96,17 +96,13 @@ export default function Store() {
     if (list.length === 0) return [];
 
     // Boss Rummy, Money Rummy aur Gold Rummy ko top par set kiya gaya hai
-    const bossRummy = list.find(a => normalize(a.name).includes("bossrummy")) || list[0];
-    const moneyRummy = list.find(a => normalize(a.name).includes("moneyrummy")) || list[1] || list[0];
-    const goldRummy = list.find(a => normalize(a.name).includes("goldrummy")) || list[2] || list[0];
-
-    const remaining = list.filter(a => a.id !== bossRummy?.id && a.id !== moneyRummy?.id && a.id !== goldRummy?.id);
-
-    return [bossRummy, moneyRummy, goldRummy, ...remaining].map(app => ({
-      ...app,
-      version: "v2026 Latest",
-      size: app.size || "45 MB"
-    }));
+    const prioritized = [
+      list.find(a => normalize(a.name).includes("bossrummy")),
+      list.find(a => normalize(a.name).includes("moneyrummy")),
+      list.find(a => normalize(a.name).includes("goldrummy"))
+    ].filter(Boolean);
+    const usedIds = new Set(prioritized.map(app => app.id));
+    return [...prioritized, ...list.filter(app => !usedIds.has(app.id))];
   }, [allAppsList]);
 
   const filteredApps = useMemo(() => {
@@ -146,7 +142,7 @@ export default function Store() {
           </div>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#22C55E] bg-[#F0FDF4] px-2 py-1 rounded-full">
-              <ShieldCheck className="h-3.5 w-3.5" /> 100% Secure
+              <ShieldCheck className="h-3.5 w-3.5" /> App directory
             </span>
           </div>
         </header>
@@ -235,7 +231,7 @@ export default function Store() {
                           <div className="mt-1 space-y-0.5 w-full">
                             <div className="flex items-center justify-center gap-0.5 text-[9px] font-semibold text-[#555555]">
                               <Star className="h-2.5 w-2.5 fill-[#FFC107] text-[#FFC107]" />
-                              <span>{app.rating?.toFixed(1) || "4.8"}</span>
+                              <span>{Number.isFinite(Number(app.rating)) && Number(app.rating) > 0 ? Number(app.rating).toFixed(1) : "—"}</span>
                             </div>
                             {app.signup_bonus ? (
                               <div className="flex items-center justify-center gap-0.5 text-[8.5px] font-extrabold text-[#D97706] truncate">
