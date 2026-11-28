@@ -78,7 +78,7 @@
     ]
   },
   "engines": {
-    "node": "18.x"
+    "node": "26.x"
   },
   "devDependencies": {
     "@craco/craco": "7.1.0",
