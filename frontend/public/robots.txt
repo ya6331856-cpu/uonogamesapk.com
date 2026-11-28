@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /admin/
 
-Sitemap: https://newyono.games/api/sitemap.xml
+Sitemap: https://newyono.games/sitemap.xml
