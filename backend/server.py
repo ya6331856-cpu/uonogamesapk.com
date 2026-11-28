@@ -918,6 +918,8 @@ async def seo_apps_list(admin: dict = Depends(get_current_admin)):
             "hidden": bool(a.get("hidden", False)),
             "has_icon": bool(a.get("icon_url", "")),
             "score": int((score / 6) * 100),
+            "content_score": sum(1 for key in ["description", "features", "whats_new", "requirements", "developer", "faq_items"] if (bool(a.get(key)) and (not isinstance(a.get(key), list) or len(a.get(key)) > 0))),
+            "content_total": 6,
         })
     return result
 
