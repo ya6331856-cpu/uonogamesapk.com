@@ -25,5 +25,7 @@ jobs:
           cache-dependency-path: frontend/package.json
       - name: Install dependencies
         run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Verify AJV dependency tree
+        run: npm ls ajv ajv-keywords
       - name: Production build
         run: npm run build
