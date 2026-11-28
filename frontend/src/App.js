@@ -8,7 +8,6 @@ import Store from "./pages/Store";
 import AppDetail from "./pages/AppDetail";
 import AdminLogin from "./pages/AdminLogin";
 import AboutPage from "./components/AboutPage"; // Naya About & SEO Hub page import kiya gaya hai
-import PwaInstallBanner from "./components/PwaInstallBanner";
 import Analytics from "./components/Analytics";
 
 // Admin pages & layouts
@@ -22,7 +21,7 @@ import SeoDashboardPage from "./pages/admin/SeoDashboardPage";
 import BackupPage from "./pages/admin/BackupPage";
 import UsersSecurityPages from "./pages/admin/UsersSecurityPages";
 import AdminReviews from "./components/admin/AdminReviews";
-import SettingsPages, { HomepagePage, CategoriesPage, AdsPage, NotificationsPage, HeroPage } from "./pages/admin/SettingsPages";
+import SettingsPages, { HomepagePage, CategoriesPage, NotificationsPage, HeroPage } from "./pages/admin/SettingsPages";
 
 function LegacyAppRedirect() {
   const { id } = useParams();
@@ -58,7 +57,6 @@ function App() {
                   <Route path="settings" element={<SettingsPages />} />
                   <Route path="homepage" element={<HomepagePage />} />
                   <Route path="categories" element={<CategoriesPage />} />
-                  <Route path="ads" element={<AdsPage />} />
                   <Route path="notifications" element={<NotificationsPage />} />
                   <Route path="hero" element={<HeroPage />} />
                   <Route path="reviews" element={<AdminReviews />} />
@@ -67,7 +65,6 @@ function App() {
                 <Route path="/:slug" element={<AppDetail />} />
               </Routes>
             </BrowserRouter>
-            <PwaInstallBanner />
             <Analytics />
             <Toaster position="bottom-center" offset={30} richColors />
           </AuthProvider>

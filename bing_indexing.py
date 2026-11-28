@@ -5,9 +5,9 @@ bing_api_key = os.environ.get("BING_API_KEY")
 if not bing_api_key:
     raise ValueError("BING_API_KEY secret not found!")
 
-site_url = "https://www.newyono.games"
+site_url = "https://newyono.games"
 url_list = [
-    "https://www.newyono.games/",
+    "https://newyono.games/",
     # Agar aur bhi naye URLs hon toh yahan add kar sakte hain
 ]
 

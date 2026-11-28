@@ -105,6 +105,20 @@ function SeoDashboardInner() {
     }
   };
 
+  const refreshAllSeo = async () => {
+    if (!window.confirm("Refresh SEO titles and meta descriptions for every app using its current listing details? Existing custom SEO titles and descriptions will be replaced.")) return;
+    setBulkBusy(true);
+    try {
+      const res = await api.post("/admin/seo/refresh-all");
+      toast.success(`Refreshed SEO for ${res?.data?.refreshed || 0} apps`);
+      await load();
+    } catch {
+      toast.error("SEO refresh failed");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const runAudit = async () => {
     setAuditBusy(true);
     try {
@@ -159,7 +173,11 @@ function SeoDashboardInner() {
             </RippleButton>
             <RippleButton onClick={bulkFix} disabled={bulkBusy} className="flex items-center gap-1.5 rounded-full bg-[#111] px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">
               {bulkBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <IconWand />}
-              Auto-fix All
+              Fill Missing
+            </RippleButton>
+            <RippleButton onClick={refreshAllSeo} disabled={bulkBusy} className="flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 disabled:opacity-60">
+              {bulkBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              Refresh All SEO
             </RippleButton>
           </div>
         }
@@ -175,8 +193,8 @@ function SeoDashboardInner() {
           <FileText className="h-4 w-4 text-[#FFC107]" /> Sitemap &amp; Robots
         </h3>
         <div className="flex flex-wrap gap-2">
-          <RippleButton onClick={() => window.open(`${API}/sitemap.xml`, "_blank")} className="flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-2 text-xs font-semibold text-[#555]"><ExternalLink className="h-3.5 w-3.5" /> sitemap.xml</RippleButton>
-          <RippleButton onClick={() => window.open(`${API}/robots.txt`, "_blank")} className="flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-2 text-xs font-semibold text-[#555]"><ExternalLink className="h-3.5 w-3.5" /> robots.txt</RippleButton>
+          <RippleButton onClick={() => window.open("https://newyono.games/sitemap.xml", "_blank")} className="flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-2 text-xs font-semibold text-[#555]"><ExternalLink className="h-3.5 w-3.5" /> sitemap.xml</RippleButton>
+          <RippleButton onClick={() => window.open("https://newyono.games/robots.txt", "_blank")} className="flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-2 text-xs font-semibold text-[#555]"><ExternalLink className="h-3.5 w-3.5" /> robots.txt</RippleButton>
           <RippleButton onClick={() => window.open("https://search.google.com/search-console", "_blank")} className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#4285F4] to-[#0F9D58] px-3 py-2 text-xs font-semibold text-white"><IconGlobe /> Search Console</RippleButton>
         </div>
       </Card>
@@ -219,7 +237,7 @@ function SeoDashboardInner() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] text-left text-xs">
             <thead className="border-b border-[#E5E7EB] text-[10px] uppercase text-[#777]">
-              <tr><th className="py-2">App</th><th className="py-2">Slug</th><th className="py-2">Score</th><th className="py-2">Status</th><th className="py-2">Action</th></tr>
+              <tr><th className="py-2">App</th><th className="py-2">Slug</th><th className="py-2">SEO</th><th className="py-2">Content</th><th className="py-2">Status</th><th className="py-2">Action</th></tr>
             </thead>
             <tbody className="divide-y divide-[#F1F2F4]">
               {filtered.map((a, i) => (
@@ -227,6 +245,7 @@ function SeoDashboardInner() {
                   <td className="py-2 font-semibold text-[#111]">{safeStr(a?.name || "Unnamed")}</td>
                   <td className="py-2 text-[#555]"><code className="bg-[#F1F2F4] px-1.5 py-0.5 rounded">{safeStr(a?.slug)}</code></td>
                   <td className="py-2 font-bold">{Number(a?.score || 0)}%</td>
+                  <td className="py-2"><span className={Number(a?.content_score || 0) >= 4 ? "font-semibold text-emerald-700" : "font-semibold text-amber-700"}>{Number(a?.content_score || 0)}/{Number(a?.content_total || 6)}</span></td>
                   <td className="py-2">
                     {a?.noindex ? <span className="text-[#991B1B]">Noindex</span> : <span className="flex items-center gap-1 text-[#065F46]"><IconCheck /> Indexable</span>}
                   </td>

@@ -1,13 +1,12 @@
 import { useState, useEffect, useMemo } from "react";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
-import { Star, BadgeCheck, Download, Gift, ArrowLeft, ShieldCheck, Zap, Wifi, Sparkles, CheckCircle2, Search, X, Flame, Home } from "lucide-react";
+import { Star, BadgeCheck, Download, ArrowLeft, Zap, Sparkles, Search, X, Home } from "lucide-react";
 import { toast } from "sonner";
 import api, { API, resolveUrl } from "@/lib/api";
 import SEOHead from "@/components/SEOHead";
 import AppIcon from "@/components/AppIcon";
 import RippleButton from "@/components/RippleButton";
 import SiteFooter from "@/components/SiteFooter";
-import FaqSection from "@/components/FaqSection";
 import AppCard from "@/components/AppCard";
 import HowToInstallSection from "@/components/HowToInstallSection";
 import { Input } from "@/components/ui/input";
@@ -19,41 +18,28 @@ function normalize(s) {
     .replace(/[^a-z0-9]+/g, "");
 }
 
-function getOrderedSimilarApps(allApps, currentAppId) {
-  if (!allApps || allApps.length === 0) return [];
-  
+function cleanText(value) {
+  return String(value || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function getOrderedSimilarApps(allApps, currentApp) {
+  if (!Array.isArray(allApps) || !currentApp) return [];
+  const currentCategory = normalize(currentApp.category);
   const seen = new Set();
-  let list = [];
-  
-  for (const a of allApps) {
-    if (String(a.id) === String(currentAppId)) continue;
-    const normName = normalize(a.name);
-    if (seen.has(normName)) continue;
-    seen.add(normName);
-    list.push({ ...a, version: "v2026 Latest" });
-  }
-  
-  const goldRummyIdx = list.findIndex(a => 
-    normalize(a.name).includes("goldrummy") || 
-    String(a.name).toLowerCase().includes("gold rummy")
-  );
-
-  let goldRummyObj = null;
-  if (goldRummyIdx !== -1) {
-    goldRummyObj = list.splice(goldRummyIdx, 1)[0];
-  }
-
-  const seed = String(currentAppId || "yono").split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = (seed + i) % (i + 1);
-    [list[i], list[j]] = [list[j], list[i]];
-  }
-
-  if (goldRummyObj) {
-    list.unshift(goldRummyObj);
-  }
-
-  return list;
+  return allApps
+    .filter(item => item && String(item.id) !== String(currentApp.id) && !item.hidden && !item.noindex)
+    .filter(item => {
+      const name = normalize(item.name);
+      if (!name || seen.has(name)) return false;
+      seen.add(name);
+      return true;
+    })
+    .sort((a, b) => {
+      const aMatch = currentCategory && normalize(a.category) === currentCategory ? 1 : 0;
+      const bMatch = currentCategory && normalize(b.category) === currentCategory ? 1 : 0;
+      return bMatch - aMatch || (Number(b.downloads) || 0) - (Number(a.downloads) || 0);
+    })
+    .slice(0, 6);
 }
 
 export default function AppDetail() {
@@ -76,44 +62,20 @@ export default function AppDetail() {
   const allCachedApps = useMemo(() => {
     if (!parsedCache) return [];
     const combined = [...(parsedCache.apps || []), ...(parsedCache.featured || []), ...(parsedCache.trending || [])];
-    return combined.map(app => ({ ...app, version: "v2026 Latest" }));
+    return combined;
   }, [parsedCache]);
 
-  const fallbackApp = useMemo(() => {
-    const cleanName = identifier ? identifier.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : "Rummy Ludo";
-    return {
-      id: identifier || "rummy-ludo",
-      name: cleanName,
-      slug: identifier,
-      rating: 4.8,
-      size: "45 MB",
-      version: "v2026 Latest",
-      downloads: 4200000,
-      signup_bonus: "₹501",
-      icon_url: "https://images.unsplash.com/photo-1614680376593-902f749f7ffc?w=150&auto=format&fit=crop&q=80",
-      apk_url: "#"
-    };
-  }, [identifier]);
-
   const initialApp = useMemo(() => {
-    if (location.state?.app) return { ...location.state.app, version: "v2026 Latest" };
-    if (allCachedApps.length > 0 && identifier && identifier !== "undefined") {
-      const found = allCachedApps.find(a => 
-        String(a.id) === String(identifier) || 
-        a.slug === identifier || 
-        normalize(a.name) === normalize(identifier)
-      );
-      if (found) return { ...found, version: "v2026 Latest" };
-    }
-    return allCachedApps[0] || fallbackApp;
-  }, [location.state, allCachedApps, identifier, fallbackApp]);
+    if (!identifier || identifier === "undefined") return null;
+    const routeMatch = (item) => String(item.id) === String(identifier) || item.slug === identifier || normalize(item.name) === normalize(identifier);
+    if (location.state?.app && routeMatch(location.state.app)) return location.state.app;
+    return allCachedApps.find(routeMatch) || null;
+  }, [location.state, allCachedApps, identifier]);
 
   const [app, setApp] = useState(initialApp);
+  const [isLoading, setIsLoading] = useState(!initialApp);
   const [allStoreApps, setAllStoreApps] = useState(allCachedApps);
-  const [similarApps, setSimilarApps] = useState(() => {
-    const fallbackList = allCachedApps.length > 0 ? allCachedApps : (parsedCache?.apps || []);
-    return getOrderedSimilarApps(fallbackList, initialApp?.id);
-  });
+  const [similarApps, setSimilarApps] = useState(() => getOrderedSimilarApps(allCachedApps, initialApp));
 
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -123,35 +85,44 @@ export default function AppDetail() {
 
     const fetchAppData = async () => {
       try {
-        const res = await api.get("/apps?limit=100");
-        if (res.data && isMounted) {
-          const rawAll = [...(res.data.featured || []), ...(res.data.apps || []), ...(res.data.trending || [])];
-          const all = rawAll.map(a => ({ ...a, version: "v2026 Latest" }));
-          
-          setAllStoreApps(all);
-          localStorage.setItem("yono_apps_perm_cache", JSON.stringify(res.data));
+        // Load the requested listing directly instead of waiting for the full app catalogue.
+        const res = await api.get(`/apps/${encodeURIComponent(identifier)}`);
+        const targetApp = res.data || initialApp || null;
+        if (!isMounted) return;
 
-          if (all.length > 0) {
-            const found = identifier && identifier !== "undefined" 
-              ? all.find(a => String(a.id) === String(identifier) || a.slug === identifier || normalize(a.name) === normalize(identifier))
-              : null;
-            
-            const targetApp = found || initialApp || all[0] || fallbackApp;
-            setApp({ ...targetApp, version: "v2026 Latest" });
-            setSimilarApps(getOrderedSimilarApps(all, targetApp.id));
-          }
+        setApp(targetApp);
+        setIsLoading(false);
+
+        if (!targetApp) {
+          setSimilarApps([]);
+          setAllStoreApps([]);
+          return;
+        }
+
+        // Related listings and in-page search load after the main game content is visible.
+        try {
+          const catalogue = await api.get("/apps");
+          if (!isMounted || !catalogue.data) return;
+          const all = [
+            ...(catalogue.data.featured || []),
+            ...(catalogue.data.apps || []),
+            ...(catalogue.data.trending || []),
+          ];
+          setAllStoreApps(all);
+          localStorage.setItem("yono_apps_perm_cache", JSON.stringify(catalogue.data));
+          setSimilarApps(getOrderedSimilarApps(all, targetApp));
+        } catch {
+          if (isMounted) setSimilarApps(getOrderedSimilarApps(allCachedApps, targetApp));
         }
       } catch (e) {
-        if (allCachedApps.length > 0 && isMounted) {
-          const targetApp = initialApp || allCachedApps[0] || fallbackApp;
-          setApp({ ...targetApp, version: "v2026 Latest" });
-          setSimilarApps(getOrderedSimilarApps(allCachedApps, targetApp.id));
-        }
+        if (!isMounted) return;
+        setApp(initialApp || null);
+        setSimilarApps(initialApp ? getOrderedSimilarApps(allCachedApps, initialApp) : []);
+        setIsLoading(false);
       }
     };
 
     fetchAppData();
-
     return () => { isMounted = false; };
   }, [identifier]);
 
@@ -159,7 +130,11 @@ export default function AppDetail() {
     const currentApp = targetApp || app;
     if (!currentApp) return;
 
-    toast.success(`Opening: ${currentApp.name}`, { description: `45 MB • v2026 Latest` });
+    if (!currentApp.apk_url) {
+      toast.error("Download is not available yet", { description: "This listing does not currently have an APK link." });
+      return;
+    }
+    toast.success(`Opening: ${currentApp.name}`, { description: [currentApp.size, currentApp.version].filter(Boolean).join(" • ") || "Opening app download" });
     
     if (currentApp.apk_url && currentApp.apk_url.startsWith("http")) {
       window.open(currentApp.apk_url, "_blank"); 
@@ -176,135 +151,95 @@ export default function AppDetail() {
     }
   };
 
-  const handleKeywordClick = (kw) => {
-    const cleanKw = kw.replace(/apk|download|2026|app|online|india|game|games/gi, "").trim();
-    navigate(`/?search=${encodeURIComponent(cleanKw)}`);
-  };
+  const appFacts = [
+    app?.category,
+    app?.version ? `version ${app.version}` : "",
+    app?.size && app.size !== "0 MB" ? `${app.size} file` : "",
+    app?.developer ? `by ${app.developer}` : "",
+    app?.min_android ? `requires Android ${app.min_android}` : "",
+  ].filter(Boolean);
+  const factualFallback = app
+    ? `Explore ${app.name} on NewYono.Games. ${appFacts.join(", ") || "Review the available app details and installation information"}.`
+    : "Review Android game and app details on NewYono.Games.";
+  const pageDescription = cleanText(app?.meta_description) || cleanText(app?.description) || factualFallback;
+  const pageTitle = app?.seo_title || `${app?.name || "Android Game"} APK: Features, Version & Download`;
+  const gameSchema = app ? { "@context": "https://schema.org", "@type": "SoftwareApplication", name: app.name, applicationCategory: app.category || "SoftwareApplication", operatingSystem: "Android", description: pageDescription, image: (app.og_image || app.icon_url) ? ((app.og_image || app.icon_url).startsWith("http") ? (app.og_image || app.icon_url) : `https://newyono.games${(app.og_image || app.icon_url).startsWith("/") ? "" : "/"}${app.og_image || app.icon_url}`) : undefined, softwareVersion: app.version || undefined, downloadUrl: app.apk_url && app.apk_url.startsWith("http") ? app.apk_url : undefined, url: `https://newyono.games/${app.slug || app.id}` } : null;
+  const faqSchema = Array.isArray(app?.faq_items) && app.faq_items.length ? {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: app.faq_items.filter(item => item.question && item.answer).map(item => ({
+      "@type": "Question", name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer }
+    }))
+  } : null;
+  const breadcrumbSchema = app ? { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: "https://newyono.games/" }, { "@type": "ListItem", position: 2, name: app.name, item: `https://newyono.games/${app.slug || app.id}` }] } : null;
 
-  const gameKeywords = useMemo(() => {
-    const name = app?.name || "Game";
-    return [
-      `${name} APK Download`,
-      `${name} Latest Version 2026`,
-      `${name} Sign Up Bonus 501`,
-      `${name} Instant UPI Withdrawal`,
-      `${name} Mod APK`,
-      `${name} Online Play`,
-      `${name} Real Cash App`,
-      `All Yono Games List`,
-      `${name} Gold Rummy`,
-      `${name} Free Chips`
-    ];
-  }, [app]);
+  if (isLoading && !app) return <main className="min-h-screen grid place-items-center text-sm text-gray-600">Loading game details…</main>;
+  if (!app) return <><SEOHead title="Game not found | NewYono.Games" description="This game listing could not be found." noindex /><main className="min-h-screen flex flex-col items-center justify-center gap-3 px-6 text-center"><h1 className="text-2xl font-bold">Game not found</h1><p className="max-w-md text-sm text-gray-600">This game page may have been removed or its address may be incorrect. Browse the current game directory to find available listings.</p><button onClick={() => navigate("/")} className="rounded-full bg-amber-400 px-5 py-2.5 font-semibold text-black">Browse games</button></main></>;
 
   return (
-    <div className="app-shell pb-10 bg-[#FAFAFA] text-[#111111] min-h-screen">
-      <SEOHead
-        title={`${app?.name || "Yono Games"} APK Download 2026 - 501 Bonus Latest Version`}
-        description={`Download ${app?.name || "Yono Games"} APK latest version with ₹501 sign-up bonus and instant UPI withdrawal on newyono.games.`}
-        canonical={`https://newyono.games/${app?.slug || `app/${app?.id}`}`}
-        image={app?.icon_url || "https://images.unsplash.com/photo-1614680376593-902f749f7ffc?w=150&auto=format&fit=crop&q=80"}
-      />
+    <div className="mx-auto min-h-screen w-full max-w-4xl bg-white pb-10 text-gray-900">
+      <SEOHead title={pageTitle} description={pageDescription} keywords={app?.keywords || [app?.name ? `${app.name} APK` : "", app?.name ? `${app.name} Android app` : "", app?.category ? `${app.category} games` : ""].filter(Boolean).join(", ")} canonical={`https://newyono.games/${app.slug || app.id}`} image={app.og_image || app.icon_url} noindex={Boolean(app.noindex || app.hidden)} structuredData={[gameSchema, breadcrumbSchema, faqSchema].filter(Boolean)} />
 
-      <div className="sticky top-0 z-30 flex items-center justify-between bg-white/95 px-4 py-2.5 backdrop-blur-md border-b border-[#E5E7EB]">
+      <div className="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="flex h-8 w-8 items-center justify-center rounded-full bg-white border border-[#E5E7EB] text-[#111111] shadow-sm hover:bg-[#F1F1F1]">
+          <button onClick={() => navigate(-1)} className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50">
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <span className="truncate font-display text-xs sm:text-sm font-bold text-[#111111]">idhr aur bhi game hai 👈🏼</span>
+          <span className="truncate font-display text-xs sm:text-sm font-bold text-[#111111]">NewYono.Games</span>
         </div>
         <button 
           onClick={() => navigate("/")} 
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFF8E1] border border-[#FFE082] text-[#B45309] shadow-sm hover:bg-[#FFECB3]"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50"
           title="Go to Homepage"
         >
           <Home className="h-4 w-4" />
         </button>
       </div>
 
-      <main className="max-w-2xl mx-auto space-y-4 px-4 pt-4">
-        <div className="flex items-start justify-between gap-4 rounded-[24px] border border-[#E5E7EB] bg-white p-5 shadow-sm">
+      <main className="mx-auto max-w-3xl space-y-4 px-4 py-5">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+          <button type="button" onClick={() => navigate("/")} className="underline-offset-2 hover:underline">Home</button>
+          <span aria-hidden="true">/</span>
+          {app?.category ? <><button type="button" onClick={() => navigate(`/?search=${encodeURIComponent(app.category)}`)} className="underline-offset-2 hover:underline">{app.category}</button><span aria-hidden="true">/</span></> : null}
+          <span aria-current="page" className="font-medium text-gray-700">{app?.name}</span>
+        </nav>
+        <div className="flex items-start justify-between gap-4 rounded-xl border border-gray-200 bg-white p-4">
           <div className="flex items-start gap-4 min-w-0 flex-1">
             <div className="relative shrink-0">
-              <AppIcon src={resolveUrl(app?.icon_url)} alt={app?.name} className="h-16 w-16 sm:h-20 sm:w-20 rounded-[18px] sm:rounded-[20px] ring-1 ring-black/5 object-cover shadow-md" />
+              <AppIcon src={resolveUrl(app?.icon_url)} alt={app?.name} className="h-16 w-16 sm:h-20 sm:w-20 rounded-xl object-cover" />
             </div>
             <div className="min-w-0 flex-1">
               <h1 className="font-display text-lg sm:text-xl font-extrabold leading-tight text-[#111111]">{app?.name}</h1>
-              <p className="mt-0.5 text-xs font-medium text-[#777777]">newyono.games official store</p>
-              <div className="mt-2.5 flex items-center gap-2">
-                <div className="flex items-center gap-1 rounded-full bg-[#FFF8E1] px-2.5 py-0.5 border border-[#FFE082]">
-                  <Star className="h-3.5 w-3.5 fill-[#FFC107] text-[#FFC107]" />
-                  <span className="text-xs font-bold text-[#111111]">{app?.rating?.toFixed(1) || "4.8"}</span>
-                </div>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#22C55E]">
-                  <BadgeCheck className="h-4 w-4" /> Verified Safe
-                </span>
+              <p className="mt-0.5 text-xs font-medium text-[#777777]">App listing on NewYono.Games</p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                {Number.isFinite(Number(app?.rating)) && Number(app.rating) > 0 ? <div className="flex items-center gap-1 rounded-full bg-[#FFF8E1] px-2.5 py-0.5 border border-[#FFE082]"><Star className="h-3.5 w-3.5 fill-[#FFC107] text-[#FFC107]" /><span className="text-xs font-bold text-[#111111]">{Number(app.rating).toFixed(1)}</span></div> : null}
+                {app?.verified ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#22C55E]"><BadgeCheck className="h-4 w-4" /> Listed as verified</span> : null}
               </div>
             </div>
           </div>
 
-          <div className="shrink-0 flex flex-col items-end gap-1.5 justify-center">
-            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#FFC107] to-[#FF9800] px-3 py-1 text-[11px] font-extrabold text-white shadow-md animate-pulse">
-              🔥 No. 1 Trusted
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-[10px] font-bold text-red-600 border border-red-200">
-              🔞+ Only
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2.5 py-0.5 text-[10px] font-bold text-purple-700 border border-purple-200">
-              🤯 Unlimited Trick
-            </span>
-          </div>
+          {app?.badge && app.badge !== "Auto" ? <span className="shrink-0 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800">{app.badge}</span> : null}
         </div>
 
-        <div className="grid grid-cols-4 gap-2 text-center">
-          <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-3 shadow-sm">
-            <p className="text-[10px] text-[#777777]">Updated</p>
-            <p className="mt-0.5 font-display text-xs font-bold text-[#111111]">1 min ago</p>
-          </div>
-          <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-3 shadow-sm">
-            <p className="text-[10px] text-[#777777]">Size</p>
-            <p className="mt-0.5 font-display text-xs font-bold text-[#111111]">45 MB</p>
-          </div>
-          <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-3 shadow-sm">
-            <p className="text-[10px] text-[#777777]">Version</p>
-            <p className="mt-0.5 font-display text-xs font-bold text-[#111111]">v2026 Latest</p>
-          </div>
-          <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-3 shadow-sm">
-            <p className="text-[10px] text-[#777777]">Platform</p>
-            <p className="mt-0.5 font-display text-xs font-bold text-[#111111]">Android 5.0+</p>
-          </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          {app?.updated_at ? <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-3 shadow-sm"><p className="text-[10px] text-[#777777]">Updated</p><p className="mt-0.5 font-display text-xs font-bold text-[#111111]">{new Date(app.updated_at).toLocaleDateString()}</p></div> : null}
+          {app?.size && app.size !== "0 MB" ? <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-3 shadow-sm"><p className="text-[10px] text-[#777777]">Size</p><p className="mt-0.5 font-display text-xs font-bold text-[#111111]">{app.size}</p></div> : null}
+          {app?.version ? <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-3 shadow-sm"><p className="text-[10px] text-[#777777]">Version</p><p className="mt-0.5 font-display text-xs font-bold text-[#111111]">{app.version}</p></div> : null}
+          {app?.min_android ? <div className="rounded-[16px] border border-[#E5E7EB] bg-white p-3 shadow-sm"><p className="text-[10px] text-[#777777]">Requirements</p><p className="mt-0.5 font-display text-xs font-bold text-[#111111]">{app.min_android}</p></div> : null}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex items-center gap-3 rounded-[20px] bg-gradient-to-r from-[#FFF8E1] to-[#FFF3E0] p-3.5 border border-[#FFE082]">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFC107] text-white shrink-0">
-              <Gift className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="text-[10px] font-bold text-[#B45309]">SIGN-UP BONUS</p>
-              <p className="font-display text-sm font-extrabold text-[#111111]">₹501 Free</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-[20px] bg-[#F0FDF4] p-3.5 border border-[#DCFCE7]">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#22C55E] text-white shrink-0">
-              <ShieldCheck className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="text-[10px] font-bold text-[#166534]">INSTANT UPI</p>
-              <p className="font-display text-sm font-extrabold text-[#111111]">Fast Payout</p>
-            </div>
-          </div>
-        </div>
+        {app?.signup_bonus || app?.min_withdraw ? <div className="grid grid-cols-2 gap-3">{app?.signup_bonus ? <div className="rounded-[20px] bg-amber-50 p-3.5 border border-amber-200"><p className="text-[10px] font-bold text-amber-800">Listed promotion</p><p className="font-display text-sm font-extrabold text-[#111111]">{app.signup_bonus}</p></div> : null}{app?.min_withdraw ? <div className="rounded-[20px] bg-emerald-50 p-3.5 border border-emerald-200"><p className="text-[10px] font-bold text-emerald-800">Minimum withdrawal</p><p className="font-display text-sm font-extrabold text-[#111111]">{app.min_withdraw}</p></div> : null}</div> : null}
 
         <div className="pt-2">
           <RippleButton 
             onClick={() => handleDownload(app)} 
-            className="w-full flex items-center justify-center gap-2.5 rounded-[22px] bg-[#FFC107] py-4 text-base font-extrabold text-[#111111] shadow-[0_8px_25px_rgba(255,193,7,0.45)] hover:bg-[#FFB300] animate-pulse cursor-pointer"
+            className="w-full flex items-center justify-center gap-2.5 rounded-lg bg-gray-900 py-3.5 text-sm font-semibold text-white hover:bg-gray-800"
           >
             <Download className="h-5 w-5" />
-            <span>Download APK (45 MB)</span>
+            <span>Download {app?.name || "App"}{app?.size && app.size !== "0 MB" ? ` (${app.size})` : ""}</span>
           </RippleButton>
-          <p className="mt-2 text-center text-xs text-[#777777]">🔒 100% Virus Free • Verified Secure Download</p>
+          <p className="mt-2 text-center text-xs text-[#777777]">Only install APK files from sources you trust. Review app permissions before installation.</p>
         </div>
 
         <div className="relative pt-1">
@@ -315,7 +250,7 @@ export default function AppDetail() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Search other games like ${app?.name}...`}
-              className="h-11 rounded-full border-[#E5E7EB] bg-white pl-10 pr-10 text-base shadow-[0_4px_14px_rgba(0,0,0,0.03)] focus-visible:ring-[#FFC107]"
+              className="h-11 rounded-lg border-gray-300 bg-white pl-10 pr-10 text-sm focus-visible:ring-gray-400"
             />
             {searchQuery && (
               <button
@@ -349,7 +284,7 @@ export default function AppDetail() {
                     <AppIcon src={resolveUrl(item.icon_url)} alt={item.name} className="h-10 w-10 rounded-xl object-cover shadow-sm" />
                     <div className="min-w-0 flex-1">
                       <p className="font-display text-xs font-bold text-[#111111] truncate">{item.name}</p>
-                      <p className="text-[10px] text-[#777777]">⭐ {item.rating?.toFixed(1) || "4.8"} • v2026 Latest</p>
+                      <p className="text-[10px] text-[#777777]">{item.version ? `Version ${item.version}` : "App details"}</p>
                     </div>
                   </div>
                 ));
@@ -359,19 +294,19 @@ export default function AppDetail() {
         </div>
 
         {similarApps.length > 0 && (
-          <div className="rounded-[24px] border border-[#E5E7EB] bg-white p-5 shadow-sm space-y-3">
+          <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
             <div className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFF8E1] text-[#FFC107]">
                 <Sparkles className="h-4 w-4 fill-[#FFC107]" />
               </span>
               <div>
                 <h2 className="font-display text-sm font-bold text-[#111111]">People Also Like (More Games)</h2>
-                <p className="text-[10px] text-[#888888]">Top trending gaming apps with ₹501 bonus</p>
+                <p className="text-[10px] text-[#888888]">Other available app listings</p>
               </div>
             </div>
             <div className="space-y-3 pt-1">
               {similarApps.map((simApp, idx) => (
-                <AppCard key={simApp.id} app={{ ...simApp, version: "v2026 Latest" }} index={idx} onDownload={handleDownload} />
+                <AppCard key={simApp.id} app={simApp} index={idx} onDownload={handleDownload} />
               ))}
             </div>
           </div>
@@ -381,38 +316,17 @@ export default function AppDetail() {
           <h2 className="font-display text-base font-bold text-[#111111] flex items-center gap-2">
             <Zap className="h-5 w-5 text-[#FFC107] fill-[#FFC107]" /> About {app?.name}
           </h2>
-          <p className="text-sm leading-relaxed text-[#555555]">
-            {app?.description || `${app?.name} is an ultimate card and slot gaming platform offering smooth 60 FPS performance, secure UPI cashouts, and an instant ₹501 sign-up bonus for all new players in 2026.`}
-          </p>
-        </div>
-
-        <div className="rounded-[22px] border border-[#E5E7EB] bg-white p-4 shadow-sm space-y-2.5">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[#FFF8E1] text-[#FFC107]">
-              <Flame className="h-4 w-4 fill-[#FFC107]" />
-            </span>
-            <div>
-              <h3 className="font-display text-xs sm:text-sm font-bold text-[#111111]">Keywords For {app?.name}</h3>
-              <p className="text-[9px] sm:text-[10px] text-[#888888]">Popular search tags for this specific game</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {gameKeywords.map((kw, i) => (
-              <button
-                key={i}
-                onClick={() => handleKeywordClick(kw)}
-                className="rounded-full border border-[#E5E7EB] bg-[#FAFAFA] px-3 py-1 text-[10px] sm:text-[11px] font-medium text-[#555555] hover:bg-[#FFF8E1] hover:border-[#FFE082] hover:text-[#B45309] transition-colors text-left cursor-pointer"
-              >
-                #{kw}
-              </button>
-            ))}
-          </div>
+          <p className="text-sm leading-relaxed text-[#555555]">{cleanText(app?.description) || factualFallback}</p>
+          {Array.isArray(app?.features) && app.features.length > 0 ? <ul className="list-disc pl-5 space-y-1 text-sm text-[#555555]">{app.features.map((feature, index) => <li key={index}>{feature}</li>)}</ul> : null}
+          {app?.whats_new ? <div><h3 className="font-semibold text-sm text-[#222]">What's new</h3><p className="text-sm text-[#555555]">{app.whats_new}</p></div> : null}
+          {app?.requirements ? <div><h3 className="font-semibold text-sm text-[#222]">Requirements</h3><p className="text-sm text-[#555555]">{app.requirements}</p></div> : null}
+          {app?.developer ? <p className="text-xs text-[#777777]">Developer: {app.developer}</p> : null}
         </div>
 
         {/* HOW TO INSTALL SECTION PLACED AT THE BOTTOM */}
         <HowToInstallSection />
 
-        <FaqSection />
+        {Array.isArray(app?.faq_items) && app.faq_items.length > 0 ? <section className="rounded-2xl border border-[#E5E7EB] bg-white p-5"><h2 className="font-display text-base font-bold text-[#111111]">Frequently asked questions about {app.name}</h2><div className="mt-3 space-y-3">{app.faq_items.filter(item => item.question && item.answer).map((item, index) => <details key={index} className="border-b border-[#E5E7EB] pb-3"><summary className="cursor-pointer text-sm font-semibold text-[#222]">{item.question}</summary><p className="mt-2 text-sm leading-relaxed text-[#555]">{item.answer}</p></details>)}</div></section> : null}
       </main>
 
       <SiteFooter />

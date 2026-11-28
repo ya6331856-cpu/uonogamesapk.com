@@ -57,26 +57,27 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 INDEXING_SCOPES = ["https://www.googleapis.com/auth/indexing"]
 
-SERVICE_ACCOUNT_INFO = {
-    "type": "service_account",
-    "project_id": "uonogamesapk",
-    "private_key_id": "f02c6f04e58802161f3b5e5b251fe7f22a016ae6",
-    "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDlmMpOEoA6dq5E\nSD+YPlgg/5OY4nGFAUXEZPRDJohhWVQuqwt8cFloYM3k1RF+EbPYRye9hFtKpKz0\nEwbdh7TQ8EN/VMvPwI2wsSotBf6rNOmPFQha4pHNxlZi+2X7Yp21YRtR3a0W8Nya\nxlk+0cHKwooa03f3os+p36l0nMY3QtqWsXxGTSpzXTnuCwrYTZOOGM8LeWHQDtVj\nSzF2FLkd7tMH4IcrdxkpRrZ5lH+bybScvgWNjExVsLVlxLSDU+0YfkO+FMPGI1x3\nGfxVx6g7uIioJ0aeV7LcTGmG1pYDgR+rkWCefQTxshTp2l/M8U+DqOhVQgZ0w/tZ\nqMwX6tUpAgMBAAECggEARBXPpGBLI0sveXM9XJ3cT4jK0bMQ++K5ODjB0Kn8FnZB\nhwdVBCVi9heC5yGiKtMAFJphOAuocNWtrkF4Lzh/j9g4A+n2+Jg+zE91VN2qvEWY\nH0Sa8iyvFSkEVBz+DJKddvyhd+D3Y86wdLtuGrlkMQcIolTkhgyDbXo0i66z/w2l\nxqXmj3mIkWPYZMJuVD/hzzVBCY+B8N/+NMTUuX07U0msUJsve/ResFIZunvUVaxr\nya81wDZIhUkvXXDL45xf+JRJrpG23/jbDK7jCkXX8aa+J2KDSwPwOmLwYVdeAPc9\VZqP+yO2KLojzSr1Xmbi10IN26HZ8XZE7d22eKlsswKBgQD+KTEu3Csmw8y7Q8ZD\nzD56XlbQBAFod/8BZHd4FvKScRidwhICZdxXQS+3XvQQUei9J2kLhFcZQpZshAIy\3zhJY3RmThttK9I/xBaEy/ZyEDOTcNDoTUilxKXvfWcN+UFxn9jhVjPYFZrYRyRF\neQHMmrUJRCy7q2jgIwlWNTCijwKBgQDnQhh7IZdIFbK7myfUdEvgE4I2Q4ISFwlx\n6p65jvMxmEf6KgoH1FBAjqUjyBZdDSFyQCKRC8T3l/ADJt+eqULx61GcpNzcNWFB\nMWrO9+hTjsw0Ifgu3M1iHcRGnv++1UJlYcwkjfBxEUb11GGYMUaILwL95qbmQBHe\ncMOkCXgIxwKBgBpGOd5lRlS4kxac2Ac0OxU9YW4Zq+eX2BXVw//3J1Z6OJg+cswq\nqY+fnoYvW73AKfY798EIClUDLDfFodCOgOwdSvA0jONJT2/mHonV6AE8qYhJdl89\ndhAk9x598URhiyFq6+nHlo51FU/ccuR3sPbs22A82v7/plTdal6uGvwDAoGAbP85\HKfrbr1TXZs2fatGq9lmEP9mifIzsG5920WmGCUHH8C6s4/9N0BEU4YWDEuJDRlv\ncV/TuULyi/nBgj2S4QUhlSwbMOsz6I9LITu1U9TFKHkuSaAmaW1QOlzse1x2i+Q5\nXK1Nu20CPhGY4iuva7aEuXkCBxoBkg8iFumjmrcCgYEA6sKEvjaiA7sJkRYl+EDK\nBSEKulFDuKLuCh6pAMowV7+mfBLH9qqBQ02+8uQSAAeNnyQqu68OHQRto7oVF93o\n3kryvynr73KIHrPpRMR+mvQwDwtkPv4FRn6kWESVw57g+QLByc79Wk8X4TjPZeAJ\nhgfLW13lSv2NN2CFKi/cRbE=\n-----END PRIVATE KEY-----",
-    "client_email": "newyono-indexer@uonogamesapk.iam.gserviceaccount.com",
-    "client_id": "112018094980782324050",
-    "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-    "token_uri": "https://oauth2.googleapis.com/token",
-    "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
-    "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/newyono-indexer%40uonogamesapk.iam.gserviceaccount.com",
-    "universe_domain": "googleapis.com"
-}
+def _get_indexing_credentials():
+    """Load Google Indexing credentials only from a deployment secret."""
+    raw = os.environ.get("GOOGLE_INDEXING_SERVICE_ACCOUNT_JSON") or os.environ.get("GCP_SA_KEY")
+    if not raw:
+        return None
+    try:
+        info = json.loads(raw)
+        return service_account.Credentials.from_service_account_info(
+            info, scopes=INDEXING_SCOPES
+        )
+    except (ValueError, TypeError, KeyError) as exc:
+        logger.error("Google Indexing credentials are invalid: %s", exc)
+        return None
+
 
 def _notify_single_url(slug: str):
     target_url = f"https://newyono.games/{slug}"
     try:
-        creds = service_account.Credentials.from_service_account_info(
-            SERVICE_ACCOUNT_INFO, scopes=INDEXING_SCOPES
-        )
+        creds = _get_indexing_credentials()
+        if creds is None:
+            return {"skipped": "Google Indexing credentials are not configured as a deployment secret."}
         service = build("indexing", "v3", credentials=creds)
         body = {"url": target_url, "type": "URL_UPDATED"}
         res = service.urlNotifications().publish(body=body).execute()
@@ -360,19 +361,19 @@ def save_settings_to_file(data):
 def default_settings() -> dict:
     return {
         "branding": {
-            "site_name": "YONO GAMES",
-            "logo_text": "YONO GAMES",
+            "site_name": "NewYono.Games",
+            "logo_text": "NewYono.Games",
             "logo_url": "https://www.uonogamesapk.com/api/uploads/253f23946185403b8ef85609ec9b818e.png",
             "favicon_url": "https://www.uonogamesapk.com/api/uploads/253f23946185403b8ef85609ec9b818e.png",
-            "footer_text": "Premium APK store for safe, verified Android games and apps.",
-            "copyright": "YONO GAMES · uonogamesapk.com",
+            "footer_text": "Browse Android game and app listings, review available details and check installation requirements.",
+            "copyright": "NewYono.Games",
         },
         "contact": {"email": "support@uonogamesapk.com", "whatsapp": "", "instagram": "", "youtube": "", "twitter": ""},
         "hero": {
             "enabled": True,
             "banner_url": "/hero-banner.png",
-            "headline": "Download Premium APK Games",
-            "subtitle": "Fast, safe & verified downloads",
+            "headline": "Explore Android Games & Apps",
+            "subtitle": "Review app details and installation requirements before installing",
             "button_text": "Browse Apps",
             "button_link": "#apps",
         },
@@ -774,7 +775,8 @@ async def media_repair(admin: dict = Depends(get_current_admin)):
             cleared += 1
     return {"cleared": cleared, "broken_before": audit["broken_count"]}
 
-SITE_URL = os.environ.get("SITE_URL", "https://newyono.games").rstrip("/")
+SITE_URL = "https://newyono.games"
+API_PUBLIC_URL = os.environ.get("PUBLIC_API_URL", "https://uonogamesapk-com-iau6.onrender.com").rstrip("/")
 
 def _xml_escape(text: str) -> str:
     return (
@@ -790,14 +792,16 @@ async def sitemap():
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     urls = [
         f'  <url><loc>{SITE_URL}/</loc><lastmod>{today}</lastmod>'
-        f'<changefreq>daily</changefreq><priority>1.0</priority></url>'
+        f'<changefreq>daily</changefreq><priority>1.0</priority></url>',
+        f'  <url><loc>{SITE_URL}/about</loc><lastmod>{today}</lastmod>'
+        f'<changefreq>monthly</changefreq><priority>0.5</priority></url>'
     ]
     for a in apps:
         loc = f"{SITE_URL}/{_xml_escape(a['slug'])}"
         lastmod = (a.get("updated_at") or a.get("created_at") or today)[:10]
         img_url = a.get("icon_url", "") or ""
         if img_url and not img_url.startswith("http"):
-            img_url = f"{SITE_URL}{img_url}"
+            img_url = f"{API_PUBLIC_URL}{img_url}"
         image_block = ""
         if img_url:
             image_block = (
@@ -845,8 +849,8 @@ async def seo_meta(slug: str):
         a = await fbs.get_app(slug)
     if not a:
         raise HTTPException(status_code=404, detail="App not found")
-    title = a.get("seo_title") or f"{a.get('name', '')} APK Download - YONO GAMES"
-    desc = a.get("meta_description") or (a.get("description", "")[:160])
+    title = a.get("seo_title") or f"{a.get('name', '')} APK Download | NewYono.Games"
+    desc = a.get("meta_description") or (a.get("description", "")[:160]) or f"View the available listing details for {a.get('name', 'this app')} on NewYono.Games."
     return JSONResponse({
         "slug": a.get("slug", slug),
         "title": title,
@@ -915,69 +919,77 @@ async def seo_apps_list(admin: dict = Depends(get_current_admin)):
             "hidden": bool(a.get("hidden", False)),
             "has_icon": bool(a.get("icon_url", "")),
             "score": int((score / 6) * 100),
+            "content_score": sum(1 for key in ["description", "features", "whats_new", "requirements", "developer", "faq_items"] if (bool(a.get(key)) and (not isinstance(a.get(key), list) or len(a.get(key)) > 0))),
+            "content_total": 6,
         })
     return result
 
-@api_router.post("/admin/seo/auto-generate/{app_id}")
-async def seo_auto_generate(app_id: str, admin: dict = Depends(get_current_admin)):
-    a = await fbs.get_app(app_id)
-    if not a:
-        raise HTTPException(status_code=404, detail="App not found")
-    name = a.get("name", "")
-    category = a.get("category", "Games")
-    description = a.get("description", "") or ""
-    focus = a.get("focus_keyword") or f"{name} APK Download"
-    title = a.get("seo_title") or f"{name} APK Download - Latest Version | YONO GAMES"
+def _app_seo_fields(app: dict) -> dict:
+    name = (app.get("name") or "Android app").strip()
+    category = (app.get("category") or "Android app").strip()
+    version = (app.get("version") or "").strip()
+    size = (app.get("size") or "").strip()
+    min_android = (app.get("min_android") or "").strip()
+    developer = (app.get("developer") or "").strip()
+    description = re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", app.get("description") or "")).strip()
+
+    title = f"{name} APK Download | NewYono.Games"
     if len(title) > 60:
-        title = title[:57] + "..."
-    desc = a.get("meta_description") or (
-        f"Download {name} APK latest version for free. {description[:110]}"
-        if description else
-        f"Download {name} APK latest version free from YONO GAMES (newyono.games). Fast, safe and verified {category.lower()} download."
-    )
-    if len(desc) > 160:
-        desc = desc[:157] + "..."
-    keywords = a.get("keywords") or (
-        f"{name} apk, {name} download, {name} latest version, {category.lower()} apk, "
-        f"yono games apk, {name.lower()} free download"
-    )
-    updates = {
+        title = title[:57].rsplit(" ", 1)[0] + "..."
+
+    if description:
+        raw_description = f"{name}: {description}"
+    else:
+        facts = [value for value in [category, f"version {version}" if version else "", f"{size} file" if size else "", min_android, f"by {developer}" if developer else ""] if value]
+        detail = ", ".join(facts[:3])
+        raw_description = f"Review {name} on NewYono.Games. {detail}." if detail else f"View the available listing information for {name} on NewYono.Games."
+    desc = raw_description[:157].rsplit(" ", 1)[0] + "..." if len(raw_description) > 160 else raw_description
+
+    keywords = ", ".join(dict.fromkeys([
+        f"{name} APK",
+        f"{name} Android app",
+        f"{name} download",
+        f"{category} apps"
+    ]))
+    return {
         "seo_title": title,
         "meta_description": desc,
         "keywords": keywords,
-        "focus_keyword": focus,
+        "focus_keyword": app.get("focus_keyword") or f"{name} APK"
     }
-    doc = await fbs.update_app(app_id, updates)
-    return doc
+
+
+@api_router.post("/admin/seo/auto-generate/{app_id}")
+async def seo_auto_generate(app_id: str, admin: dict = Depends(get_current_admin)):
+    app_doc = await fbs.get_app(app_id)
+    if not app_doc:
+        raise HTTPException(status_code=404, detail="App not found")
+    updates = _app_seo_fields(app_doc)
+    return await fbs.update_app(app_id, updates)
+
+
+@api_router.post("/admin/seo/refresh-all")
+async def seo_refresh_all(admin: dict = Depends(get_current_admin)):
+    apps = await fbs.list_apps()
+    refreshed = 0
+    for app_doc in apps:
+        await fbs.update_app(app_doc["id"], _app_seo_fields(app_doc))
+        refreshed += 1
+    return {"refreshed": refreshed, "total": len(apps)}
+
 
 @api_router.post("/admin/seo/bulk-fix")
 async def seo_bulk_fix(admin: dict = Depends(get_current_admin)):
     apps = await fbs.list_apps()
     fixed = 0
-    for a in apps:
-        if a.get("seo_title") and a.get("meta_description") and a.get("keywords"):
-            continue
-        name = a.get("name", "")
-        category = a.get("category", "Games")
-        description = a.get("description", "") or ""
-        updates = {}
-        if not a.get("seo_title"):
-            t = f"{name} APK Download - Latest Version | YONO GAMES"
-            updates["seo_title"] = t[:60]
-        if not a.get("meta_description"):
-            d = (f"Download {name} APK latest version for free. {description[:110]}"
-                 if description else
-                 f"Download {name} APK latest version free from YONO GAMES (newyono.games). Fast, safe and verified {category.lower()} download.")
-            updates["meta_description"] = d[:160]
-        if not a.get("keywords"):
-            updates["keywords"] = (
-                f"{name} apk, {name} download, {name} latest version, "
-                f"{category.lower()} apk, yono games apk"
-            )
-        if not a.get("focus_keyword"):
-            updates["focus_keyword"] = f"{name} APK Download"
+    for app_doc in apps:
+        generated = _app_seo_fields(app_doc)
+        updates = {
+            key: value for key, value in generated.items()
+            if not app_doc.get(key)
+        }
         if updates:
-            await fbs.update_app(a["id"], updates)
+            await fbs.update_app(app_doc["id"], updates)
             fixed += 1
     return {"fixed": fixed, "total": len(apps)}
 

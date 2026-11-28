@@ -42,7 +42,7 @@ jobs:
         credentials.refresh(request)
         token = credentials.token
 
-        sitemap_url = "https://uonogamesapk.com/sitemap.xml"
+        sitemap_url = "https://newyono.games/sitemap.xml"
         print(f"Fetching sitemap from {sitemap_url}")
         
         req = urllib.request.Request(sitemap_url, headers={"User-Agent": "Mozilla/5.0"})

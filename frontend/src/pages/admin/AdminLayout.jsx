@@ -38,7 +38,6 @@ const navItems = [
   { label: "Media Library", path: "/admin/media-library", icon: Package },
   { label: "SEO Settings", path: "/admin/seo", icon: Shield },
   { label: "SEO Dashboard", path: "/admin/seo-dashboard", icon: Shield },
-  { label: "Advertisements", path: "/admin/ads", icon: Tag },
   { label: "Notifications", path: "/admin/notifications", icon: MessageSquare },
   { label: "Users & Security", path: "/admin/users-security", icon: Users },
   { label: "Settings", path: "/admin/settings", icon: Settings },
