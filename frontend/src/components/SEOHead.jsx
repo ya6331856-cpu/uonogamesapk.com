@@ -15,7 +15,7 @@ export function canonicalize(input) {
     url.port = "";
     url.hash = "";
     url.search = "";
-    if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\\/+$/, "");
+    if (url.pathname.length > 1) url.pathname = url.pathname.replace(/\/+$/, "");
     return url.toString();
   } catch {
     return SITE_URL;
