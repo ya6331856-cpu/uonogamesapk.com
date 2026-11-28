@@ -198,6 +198,12 @@ export default function AppDetail() {
       </div>
 
       <main className="mx-auto max-w-3xl space-y-4 px-4 py-5">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+          <button type="button" onClick={() => navigate("/")} className="underline-offset-2 hover:underline">Home</button>
+          <span aria-hidden="true">/</span>
+          {app?.category ? <><button type="button" onClick={() => navigate(`/?search=${encodeURIComponent(app.category)}`)} className="underline-offset-2 hover:underline">{app.category}</button><span aria-hidden="true">/</span></> : null}
+          <span aria-current="page" className="font-medium text-gray-700">{app?.name}</span>
+        </nav>
         <div className="flex items-start justify-between gap-4 rounded-xl border border-gray-200 bg-white p-4">
           <div className="flex items-start gap-4 min-w-0 flex-1">
             <div className="relative shrink-0">
