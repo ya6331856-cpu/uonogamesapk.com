@@ -168,30 +168,30 @@ export default function AppDetail() {
   if (!app) return <><SEOHead title="Game not found | NewYono.Games" description="This game listing could not be found." noindex /><main className="min-h-screen flex flex-col items-center justify-center gap-3 px-6 text-center"><h1 className="text-2xl font-bold">Game not found</h1><p className="max-w-md text-sm text-gray-600">This game page may have been removed or its address may be incorrect. Browse the current game directory to find available listings.</p><button onClick={() => navigate("/")} className="rounded-full bg-amber-400 px-5 py-2.5 font-semibold text-black">Browse games</button></main></>;
 
   return (
-    <div className="app-shell pb-10 bg-[#FAFAFA] text-[#111111] min-h-screen">
+    <div className="mx-auto min-h-screen w-full max-w-4xl bg-white pb-10 text-gray-900">
       <SEOHead title={pageTitle} description={pageDescription} canonical={`https://newyono.games/${app.slug || app.id}`} image={app.og_image || app.icon_url} noindex={Boolean(app.noindex || app.hidden)} structuredData={[gameSchema, breadcrumbSchema, faqSchema].filter(Boolean)} />
 
-      <div className="sticky top-0 z-30 flex items-center justify-between bg-white/95 px-4 py-2.5 backdrop-blur-md border-b border-[#E5E7EB]">
+      <div className="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-3">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="flex h-8 w-8 items-center justify-center rounded-full bg-white border border-[#E5E7EB] text-[#111111] shadow-sm hover:bg-[#F1F1F1]">
+          <button onClick={() => navigate(-1)} className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50">
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <span className="truncate font-display text-xs sm:text-sm font-bold text-[#111111]">idhr aur bhi game hai 👈🏼</span>
+          <span className="truncate font-display text-xs sm:text-sm font-bold text-[#111111]">NewYono.Games</span>
         </div>
         <button 
           onClick={() => navigate("/")} 
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFF8E1] border border-[#FFE082] text-[#B45309] shadow-sm hover:bg-[#FFECB3]"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50"
           title="Go to Homepage"
         >
           <Home className="h-4 w-4" />
         </button>
       </div>
 
-      <main className="max-w-2xl mx-auto space-y-4 px-4 pt-4">
-        <div className="flex items-start justify-between gap-4 rounded-[24px] border border-[#E5E7EB] bg-white p-5 shadow-sm">
+      <main className="mx-auto max-w-3xl space-y-4 px-4 py-5">
+        <div className="flex items-start justify-between gap-4 rounded-xl border border-gray-200 bg-white p-4">
           <div className="flex items-start gap-4 min-w-0 flex-1">
             <div className="relative shrink-0">
-              <AppIcon src={resolveUrl(app?.icon_url)} alt={app?.name} className="h-16 w-16 sm:h-20 sm:w-20 rounded-[18px] sm:rounded-[20px] ring-1 ring-black/5 object-cover shadow-md" />
+              <AppIcon src={resolveUrl(app?.icon_url)} alt={app?.name} className="h-16 w-16 sm:h-20 sm:w-20 rounded-xl object-cover" />
             </div>
             <div className="min-w-0 flex-1">
               <h1 className="font-display text-lg sm:text-xl font-extrabold leading-tight text-[#111111]">{app?.name}</h1>
