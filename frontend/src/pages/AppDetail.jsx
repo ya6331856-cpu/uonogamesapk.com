@@ -81,31 +81,44 @@ export default function AppDetail() {
 
     const fetchAppData = async () => {
       try {
-        const res = await api.get("/apps?limit=100");
-        if (res.data && isMounted) {
-          const rawAll = [...(res.data.featured || []), ...(res.data.apps || []), ...(res.data.trending || [])];
-          const all = rawAll;
-          
-          setAllStoreApps(all);
-          localStorage.setItem("yono_apps_perm_cache", JSON.stringify(res.data));
+        // Load the requested listing directly instead of waiting for the full app catalogue.
+        const res = await api.get(`/apps/${encodeURIComponent(identifier)}`);
+        const targetApp = res.data || initialApp || null;
+        if (!isMounted) return;
 
-          const found = identifier && identifier !== "undefined" ? all.find(a => String(a.id) === String(identifier) || a.slug === identifier || normalize(a.name) === normalize(identifier)) : null;
-          const targetApp = found || initialApp || null;
-          setApp(targetApp);
-          setSimilarApps(targetApp ? getOrderedSimilarApps(all, targetApp) : []);
-          setIsLoading(false);
+        setApp(targetApp);
+        setIsLoading(false);
+
+        if (!targetApp) {
+          setSimilarApps([]);
+          setAllStoreApps([]);
+          return;
+        }
+
+        // Related listings and in-page search load after the main game content is visible.
+        try {
+          const catalogue = await api.get("/apps");
+          if (!isMounted || !catalogue.data) return;
+          const all = [
+            ...(catalogue.data.featured || []),
+            ...(catalogue.data.apps || []),
+            ...(catalogue.data.trending || []),
+          ];
+          setAllStoreApps(all);
+          localStorage.setItem("yono_apps_perm_cache", JSON.stringify(catalogue.data));
+          setSimilarApps(getOrderedSimilarApps(all, targetApp));
+        } catch {
+          if (isMounted) setSimilarApps(getOrderedSimilarApps(allCachedApps, targetApp));
         }
       } catch (e) {
-        if (isMounted) {
-          setApp(initialApp || null);
-          setSimilarApps(initialApp ? getOrderedSimilarApps(allCachedApps, initialApp) : []);
-          setIsLoading(false);
-        }
+        if (!isMounted) return;
+        setApp(initialApp || null);
+        setSimilarApps(initialApp ? getOrderedSimilarApps(allCachedApps, initialApp) : []);
+        setIsLoading(false);
       }
     };
 
     fetchAppData();
-
     return () => { isMounted = false; };
   }, [identifier]);
 
