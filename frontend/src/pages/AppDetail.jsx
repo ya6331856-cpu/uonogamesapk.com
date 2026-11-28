@@ -18,41 +18,24 @@ function normalize(s) {
     .replace(/[^a-z0-9]+/g, "");
 }
 
-function getOrderedSimilarApps(allApps, currentAppId) {
-  if (!allApps || allApps.length === 0) return [];
-  
+function getOrderedSimilarApps(allApps, currentApp) {
+  if (!Array.isArray(allApps) || !currentApp) return [];
+  const currentCategory = normalize(currentApp.category);
   const seen = new Set();
-  let list = [];
-  
-  for (const a of allApps) {
-    if (String(a.id) === String(currentAppId)) continue;
-    const normName = normalize(a.name);
-    if (seen.has(normName)) continue;
-    seen.add(normName);
-    list.push({ ...a });
-  }
-  
-  const goldRummyIdx = list.findIndex(a => 
-    normalize(a.name).includes("goldrummy") || 
-    String(a.name).toLowerCase().includes("gold rummy")
-  );
-
-  let goldRummyObj = null;
-  if (goldRummyIdx !== -1) {
-    goldRummyObj = list.splice(goldRummyIdx, 1)[0];
-  }
-
-  const seed = String(currentAppId || "yono").split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = (seed + i) % (i + 1);
-    [list[i], list[j]] = [list[j], list[i]];
-  }
-
-  if (goldRummyObj) {
-    list.unshift(goldRummyObj);
-  }
-
-  return list;
+  return allApps
+    .filter(item => item && String(item.id) !== String(currentApp.id) && !item.hidden && !item.noindex)
+    .filter(item => {
+      const name = normalize(item.name);
+      if (!name || seen.has(name)) return false;
+      seen.add(name);
+      return true;
+    })
+    .sort((a, b) => {
+      const aMatch = currentCategory && normalize(a.category) === currentCategory ? 1 : 0;
+      const bMatch = currentCategory && normalize(b.category) === currentCategory ? 1 : 0;
+      return bMatch - aMatch || (Number(b.downloads) || 0) - (Number(a.downloads) || 0);
+    })
+    .slice(0, 6);
 }
 
 export default function AppDetail() {
@@ -88,7 +71,7 @@ export default function AppDetail() {
   const [app, setApp] = useState(initialApp);
   const [isLoading, setIsLoading] = useState(!initialApp);
   const [allStoreApps, setAllStoreApps] = useState(allCachedApps);
-  const [similarApps, setSimilarApps] = useState(() => getOrderedSimilarApps(allCachedApps, initialApp?.id));
+  const [similarApps, setSimilarApps] = useState(() => getOrderedSimilarApps(allCachedApps, initialApp));
 
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -109,13 +92,13 @@ export default function AppDetail() {
           const found = identifier && identifier !== "undefined" ? all.find(a => String(a.id) === String(identifier) || a.slug === identifier || normalize(a.name) === normalize(identifier)) : null;
           const targetApp = found || initialApp || null;
           setApp(targetApp);
-          setSimilarApps(targetApp ? getOrderedSimilarApps(all, targetApp.id) : []);
+          setSimilarApps(targetApp ? getOrderedSimilarApps(all, targetApp) : []);
           setIsLoading(false);
         }
       } catch (e) {
         if (isMounted) {
           setApp(initialApp || null);
-          setSimilarApps(initialApp ? getOrderedSimilarApps(allCachedApps, initialApp.id) : []);
+          setSimilarApps(initialApp ? getOrderedSimilarApps(allCachedApps, initialApp) : []);
           setIsLoading(false);
         }
       }
@@ -218,7 +201,7 @@ export default function AppDetail() {
         <div className="pt-2">
           <RippleButton 
             onClick={() => handleDownload(app)} 
-            className="w-full flex items-center justify-center gap-2.5 rounded-[22px] bg-[#FFC107] py-4 text-base font-extrabold text-[#111111] shadow-[0_8px_25px_rgba(255,193,7,0.45)] hover:bg-[#FFB300] animate-pulse cursor-pointer"
+            className="w-full flex items-center justify-center gap-2.5 rounded-[22px] bg-[#FFC107] py-4 text-base font-extrabold text-[#111111] border border-gray-300 bg-gray-900 hover:bg-gray-800 cursor-pointer"
           >
             <Download className="h-5 w-5" />
             <span>Download {app?.name || "App"}{app?.size && app.size !== "0 MB" ? ` (${app.size})` : ""}</span>
@@ -234,7 +217,7 @@ export default function AppDetail() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Search other games like ${app?.name}...`}
-              className="h-11 rounded-full border-[#E5E7EB] bg-white pl-10 pr-10 text-base shadow-[0_4px_14px_rgba(0,0,0,0.03)] focus-visible:ring-[#FFC107]"
+              className="h-11 rounded-lg border-gray-300 bg-white pl-10 pr-10 text-sm focus-visible:ring-gray-400"
             />
             {searchQuery && (
               <button
@@ -278,7 +261,7 @@ export default function AppDetail() {
         </div>
 
         {similarApps.length > 0 && (
-          <div className="rounded-[24px] border border-[#E5E7EB] bg-white p-5 shadow-sm space-y-3">
+          <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
             <div className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFF8E1] text-[#FFC107]">
                 <Sparkles className="h-4 w-4 fill-[#FFC107]" />
